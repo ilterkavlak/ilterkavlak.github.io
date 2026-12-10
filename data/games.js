@@ -6,8 +6,8 @@ window.GAMES = [
   {
     title: 'Splash',
     href: 'splash/index.html',
-    meta: 'Toddler toy · keyboard · camera · touch',
-    tagline: 'Trucks, diggers, cranes, planes and a helicopter. Keys on the left move the left side, keys on the right move the right side — or wave at the camera.',
+    meta: 'Toddler toy · keyboard · touch',
+    tagline: 'Trucks, diggers, cranes, boats, a whale and a crab. Tap anything and it moves and says its name; keys on the left play the left side, keys on the right the right side.',
     foot: 'Play →',
     icon: '🚜',
     accent: '#f59e0b'

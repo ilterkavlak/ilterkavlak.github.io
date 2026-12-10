@@ -69,16 +69,18 @@ data array is empty, its listing shows a friendly "under construction" state ins
 
 ## Splash
 
-A calm vehicle toy for toddlers. Keys are read by physical position (`KeyboardEvent.code`):
+A calm seaside building-site toy for toddlers. Everything in the scene does something when
+tapped and says its name: vehicles, the sun, moon and stars, clouds (rain, then a rainbow),
+the boat, fish, whale and crab, the dirt pile, cones, the street light, and a building the
+crane adds a floor to each time. Keys are read by physical position (`KeyboardEvent.code`):
 the left half of the keyboard plays the left half of the scene and the right half the right,
 and the key row picks the height (digits = sky … bottom letter row = road; Space = bus).
-**Left Ctrl + Enter** toggles full screen. Camera mode compares small, mirrored frames
-in the browser to find movement in each part of the picture; no video leaves the device.
-Vehicle names are spoken in Turkish from recorded clips in `games/splash/sounds/` (toggle in
-the top bar), so no Turkish voice is needed on the player's device. To re-record one (macOS):
+**Left Ctrl + Enter** toggles full screen.
+Names are spoken in English from recorded clips in `games/splash/sounds/<actor>.m4a` (toggle
+in the top bar), so every device says them the same way. To re-record one (macOS):
 
 ```sh
-say -v Yelda -r 150 -o /tmp/x.aiff "Kepçe" && afconvert -f m4af -d aac -b 48000 -c 1 /tmp/x.aiff games/splash/sounds/excavator.m4a
+say -v Samantha -r 150 -o /tmp/x.aiff "Excavator!" && afconvert -f m4af -d aac -b 48000 -c 1 /tmp/x.aiff games/splash/sounds/excavator.m4a
 ```
 
 ## Preview locally
