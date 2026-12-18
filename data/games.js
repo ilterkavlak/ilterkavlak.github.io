@@ -4,6 +4,15 @@
    entry here. Newest first. See README.md. */
 window.GAMES = [
   {
+    title: 'Mahalle',
+    href: 'mahalle/index.html',
+    meta: 'Toddler toy · touch · keyboard',
+    tagline: 'A calm, living neighbourhood by the sea, from morning till night. Tap anything and it does something and says its name in Turkish and English.',
+    foot: 'Play →',
+    icon: '🏘️',
+    accent: '#1bb58c'
+  },
+  {
     title: 'Splash',
     href: 'splash/index.html',
     meta: 'Toddler toy · keyboard · touch',

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mahalle — a game by İlter Kavlak</title>
+  <meta name="description" content="A calm, living Turkish neighbourhood for toddlers: people go about their day, trains, boats and buses come and go, day turns to night. Tap anything and it does something and says its name in Turkish and English." />
+  <meta name="theme-color" content="#8ED6F5" />
+  <link rel="canonical" href="https://ilterkavlak.github.io/games/mahalle/" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      --ink: #34323A;
+      --sky: #8ED6F5;
+      --sun: #FFC12E;
+      --paper: #FFF9EC;
+      --teal: #1BB58C;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Arial Rounded MT Bold', 'Nunito',
+        'Varela Round', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    [hidden] { display: none !important; }
+    #town {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      touch-action: none; cursor: pointer; outline: none;
+    }
+    body.is-snapshot #town { position: absolute; inset: auto; left: 0; top: 0; }
+    :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+    /* Corner buttons for the parent: only after Play, never while the town sleeps. */
+    .corner {
+      position: fixed; z-index: 5; display: flex; gap: 8px;
+      top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+    }
+    body:not(.is-started) .corner, body.is-asleep .corner, body.is-snapshot .corner { display: none; }
+    .corner button {
+      display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0;
+      font: inherit; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; color: var(--ink);
+      background: rgba(255, 255, 255, 0.72); border: 0; border-radius: 22px; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(52, 50, 58, 0.18);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .corner button[data-action="language"] { min-width: 64px; padding: 0 12px; }
+    .corner svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2;
+      stroke-linecap: round; stroke-linejoin: round; }
+    .corner button[aria-pressed="false"] { color: rgba(52, 50, 58, 0.55); }
+    .corner button[aria-pressed="true"] .off, .corner button[aria-pressed="false"] .on { display: none; }
+
+    .panel {
+      position: fixed; z-index: 6; width: min(320px, calc(100% - 24px));
+      top: calc(max(12px, env(safe-area-inset-top)) + 54px); right: max(12px, env(safe-area-inset-right));
+      padding: 16px 18px; background: var(--paper); border: 3px solid var(--ink); border-radius: 20px;
+      box-shadow: 0 6px 0 var(--ink); font-size: 15px; line-height: 1.5;
+    }
+    .panel h2 { margin: 0 0 8px; font-size: 18px; }
+    .panel p { margin: 8px 0; }
+    .panel .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .panel button {
+      font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); padding: 4px 14px; cursor: pointer;
+      background: #FFFFFF; border: 2px solid var(--ink); border-radius: 10px;
+    }
+
+    /* The "Keep holding" ring, beside the corner a parent holds. */
+    .hold {
+      position: fixed; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
+      top: max(16px, env(safe-area-inset-top)); left: calc(max(0px, env(safe-area-inset-left)) + 92px);
+      background: rgba(255, 255, 255, 0.9); border-radius: 999px; box-shadow: 0 2px 8px rgba(52, 50, 58, 0.2);
+      font-size: 15px; font-weight: 700; pointer-events: none;
+    }
+    .hold svg { width: 34px; height: 34px; transform: rotate(-90deg); }
+    .hold circle { fill: none; stroke-width: 4; }
+    .hold .track { stroke: rgba(52, 50, 58, 0.15); }
+    .hold .ring { stroke: var(--teal); stroke-linecap: round; stroke-dasharray: 94.25; stroke-dashoffset: 94.25; }
+
+    /* Start card and the Play again card */
+    .card-screen {
+      position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px;
+      background: rgba(52, 50, 58, 0.35); overflow-y: auto;
+    }
+    body.is-started #start, body.is-snapshot .card-screen { display: none; }
+    .card {
+      max-width: 560px; padding: 24px clamp(18px, 5vw, 34px); text-align: center;
+      background: var(--paper); border: 4px solid var(--ink); border-radius: 28px; box-shadow: 0 10px 0 var(--ink);
+    }
+    .card h1 {
+      margin: 0; font-size: clamp(44px, 10vw, 72px); font-weight: 800; line-height: 1; letter-spacing: 0.02em;
+      color: var(--sun); -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill;
+    }
+    .card .sub { margin: 12px 0 0; font-size: 19px; font-weight: 600; line-height: 1.4; }
+    .play {
+      display: inline-flex; align-items: center; gap: 10px; margin: 20px 0 16px; padding: 14px 40px;
+      font: inherit; font-size: 26px; font-weight: 800; color: var(--ink); cursor: pointer;
+      background: var(--sun); border: 4px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink);
+    }
+    .play:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+    .parents { margin: 0; font-size: 15px; line-height: 1.55; color: #4A4852; text-align: left; }
+    .parents + .parents { margin-top: 8px; }
+    .parents strong { color: var(--ink); }
+    select, input[type="checkbox"] { font: inherit; font-size: 15px; accent-color: var(--teal); }
+    select { padding: 2px 6px; border: 2px solid var(--ink); border-radius: 8px; background: #FFFFFF; color: var(--ink); }
+    label { cursor: pointer; }
+    kbd {
+      display: inline-block; padding: 0 7px; font: inherit; font-size: 14px; font-weight: 700;
+      background: #FFFFFF; border: 2px solid var(--ink); border-bottom-width: 3px; border-radius: 7px;
+    }
+    .card a, .panel a { color: #2F8FC9; font-weight: 600; }
+    .links { margin: 14px 0 0; font-size: 15px; }
+    @media (max-height: 560px) {
+      .card { padding: 16px 20px; }
+      .card .sub { font-size: 16px; }
+      .play { margin: 12px 0 10px; padding: 10px 32px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="town" role="img" aria-label="A living neighbourhood by the sea: houses and shops on a hill, a park with a pond and a playground, a city block with a train, a building site, boats, planes and the sky"></canvas>
+
+  <div class="corner" data-controls role="toolbar" aria-label="Parent controls">
+    <button type="button" data-action="sound" aria-label="Sound" aria-pressed="true">
+      <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19 6a8.5 8.5 0 0 1 0 12" /></svg>
+      <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
+    </button>
+    <button type="button" data-action="music" aria-label="Music" aria-pressed="true">
+      <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>
+      <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /><path d="M3 3l18 18" /></svg>
+    </button>
+    <button type="button" data-action="language" aria-label="Spoken names language"><span data-language>TR+EN</span></button>
+    <button type="button" data-action="fullscreen" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+    </button>
+    <button type="button" data-action="panel" aria-label="Parent settings" aria-expanded="false" aria-controls="panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></svg>
+    </button>
+  </div>
+
+  <div class="panel" id="panel" data-panel role="dialog" aria-label="Parent settings" hidden>
+    <h2>For parents</h2>
+    <p class="row"><label for="panel-minutes">Goodnight after</label>
+      <select id="panel-minutes" data-setting="sessionMinutes">
+        <option value="5">5 minutes</option><option value="10">10 minutes</option>
+        <option value="15">15 minutes</option><option value="20">20 minutes</option>
+      </select></p>
+    <p><label><input type="checkbox" data-setting="kioskLock" /> Toddler lock in full screen</label></p>
+    <p>Leave the lock: hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.</p>
+    <p class="row"><a href="../index.html">← All games</a> <button type="button" data-close-panel>Close</button></p>
+  </div>
+
+  <div class="hold" data-hold role="status" hidden>
+    <svg viewBox="0 0 34 34" aria-hidden="true"><circle class="track" cx="17" cy="17" r="15" /><circle class="ring" data-ring cx="17" cy="17" r="15" /></svg>
+    <span>Keep holding</span>
+  </div>
+
+  <div class="card-screen" id="start">
+    <div class="card">
+      <h1>Mahalle</h1>
+      <p class="sub">A calm, living neighbourhood. Tap anything: it does something and says its name in Turkish and English.</p>
+      <button class="play" type="button" data-start>▶ Play</button>
+      <p class="parents"><strong>For parents.</strong> Play it together: point, name things, ask “where’s the cat?”. After
+        <select data-setting="sessionMinutes" aria-label="Minutes before goodnight">
+          <option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option>
+        </select>
+        minutes the town says goodnight and goes to sleep.</p>
+      <p class="parents"><label><input type="checkbox" data-setting="kioskLock" /> Toddler lock in full screen.</label>
+        To leave, or to wake the town, hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.
+        A browser cannot block every way out; on an iPad, use Guided Access (Settings → Accessibility → Guided Access).</p>
+      <p class="parents">Drag to look around, pinch to zoom. Keys play too: the left of the keyboard plays the left of the
+        screen, the number row the sky; <kbd>Space</kbd> calls the bus, the arrows look around.</p>
+      <p class="links"><a href="../index.html">← Back to games</a></p>
+    </div>
+  </div>
+
+  <div class="card-screen" id="again" hidden>
+    <div class="card">
+      <h1>Goodnight</h1>
+      <p class="sub">İyi geceler! The town is asleep.</p>
+      <button class="play" type="button" data-again>▶ Play again</button>
+      <p class="links"><a href="../index.html">← Back to games</a></p>
+    </div>
+  </div>
+
+  <div class="card-screen" id="no-webgl" hidden>
+    <div class="card">
+      <h1>Mahalle</h1>
+      <p class="sub">This browser cannot draw the town (it needs WebGL). Try an up-to-date Safari, Chrome, Edge or Firefox.</p>
+      <p class="links"><a href="../index.html">← Back to games</a></p>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="card-screen"><div class="card"><h1>Mahalle</h1><p class="sub">Mahalle needs JavaScript.</p></div></div>
+  </noscript>
+
+  <script src="js/load.js"></script>
+</body>
+</html>
