@@ -10,7 +10,8 @@ step, deployed by GitHub Pages straight from `main`.
 - **Minimal dependencies.** The only third-party resource is **Google Fonts**
   (Space Grotesk + Manrope + JetBrains Mono), `@import`ed once at the top of
   `assets/styles.css` so pages only link that one stylesheet. The Splash game also loads
-  the Fredoka family on its own page. Icons are inline SVG or emoji — no icon library.
+  the Fredoka family on its own page; the Mahalle game loads nothing from outside (it uses
+  the system's rounded font). Icons are inline SVG or emoji — no icon library.
   There is no npm supply chain to audit.
 - **Relative links everywhere.** Pages reference assets and each other with relative
   paths (and link to explicit `index.html` files), so the site renders both by
@@ -36,6 +37,9 @@ blog/index.html       Blog listing (reads data/posts.js)
 blog/<slug>/          One folder per post
 games/index.html      Games listing (reads data/games.js)
 games/<slug>/         One folder per game (games/splash/ = index.html + splash.js)
+games/mahalle/        Mahalle: index.html, js/<group>/*.js (classic scripts loaded in order by
+                      js/load.js), sounds/ (recorded names), tools/ (record-names.sh,
+                      snapshot.sh), test/ (node --test), PORTING.md (the Swift → JS contract)
 templates/            Copy-me starting points: project.html, post.html, game.html
 ```
 
@@ -81,6 +85,54 @@ in the top bar), so every device says them the same way. To re-record one (macOS
 
 ```sh
 say -v Samantha -r 150 -o /tmp/x.aiff "Excavator!" && afconvert -f m4af -d aac -b 48000 -c 1 /tmp/x.aiff games/splash/sounds/excavator.m4a
+```
+
+## Mahalle
+
+A calm, living neighbourhood for toddlers: houses and shops on a hill, a park with a pond
+and a playground, a city block with a train, a building site and a beach by the sea.
+People go about their day, buses, boats, trains and planes come and go, and the day turns
+to night with lit windows and street lamps. Everything is tappable: it does something and
+says its name in Turkish and English. It is a port of the Mahalle Mac app (Swift +
+SpriteKit), toddler mode only: everything is drawn in code and every sound is synthesized
+in the page, so it needs no image or sound files besides the recorded names, and it sends
+nothing anywhere.
+
+Controls for parents:
+
+- **Tap** anything; tapping empty space starts something nearby. **Drag** (or scroll) to
+  look around, **pinch** (or Ctrl + scroll) to zoom in up to 2.5×.
+- **Keys** are read by physical position (`KeyboardEvent.code`), as in Splash: the left
+  half of the keyboard plays the left half of the view, the rows pick the height (number
+  row = sky); **Space** honks the bus and the **arrows** look around.
+- The corner buttons (top right) switch sound, music and the spoken language (TR+EN, TR,
+  EN, none); the gear opens the settings (session length, toddler lock). Settings are kept
+  in `localStorage` under `mahalle.*` keys.
+
+**Goodnight.** After 5, 10, 15 or 20 minutes of play (10 by default; only time with the
+page on screen counts), the town goes to sleep: the evening comes, people go home, the
+music turns to its night style, the corner buttons go away and the narrator says
+"İyi geceler! Goodnight!". The town then stays asleep; a parent holds **Esc** or the
+**top-left corner** for 2 seconds to get a "Play again" card.
+
+**Toddler lock.** With the lock on (default), Play goes full screen and, in Chromium
+browsers, holds the keyboard (Keyboard Lock API), so a single Esc or most shortcuts do
+nothing; the only way out is holding Esc or the top-left corner for 2 seconds. A browser
+cannot block everything: Cmd+Tab, Cmd+Q, the Windows key and the iPad home gesture still
+work, and Safari leaves full screen on a single Esc. On an iPad use Guided Access
+(Settings → Accessibility → Guided Access).
+
+Spoken names are recorded clips in `games/mahalle/sounds/tr/<key>.m4a` and
+`games/mahalle/sounds/en/<key>.m4a`, made on a Mac with
+`games/mahalle/tools/record-names.sh` (`say -o` and `afconvert`; it writes files and
+plays nothing).
+
+Checks (no packages; Node 18+ and Google Chrome):
+
+```sh
+node --test games/mahalle/test/*.test.js
+games/mahalle/tools/snapshot.sh /tmp/day.png "time=0.45&x=1700"     # one muted headless frame
+games/mahalle/tools/snapshot.sh /tmp/town.png "time=0.8&full"       # the whole town at dusk
 ```
 
 ## Preview locally
