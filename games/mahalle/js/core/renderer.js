@@ -26,7 +26,10 @@
 
   function Renderer(canvas) {
     this.canvas = canvas;
-    var attrs = { alpha: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false };
+    // No MSAA: every sprite is a textured quad whose drawing already has soft edges, so it only costs battery.
+    var attrs = {
+      alpha: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'low-power'
+    };
     var gl = canvas.getContext('webgl2', attrs);
     this.isWebGL2 = !!gl;
     gl = gl || canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
@@ -91,9 +94,12 @@
   }
 
   Renderer.prototype = {
-    /** Sizes the drawing buffer to the canvas's CSS size × device pixel ratio (capped at 2). */
+    /**
+     * Sizes the drawing buffer to the canvas's CSS size × device pixel ratio, capped at 1.5: on a 2× iPad that
+     * fills 44% fewer pixels a frame, and the 2× textures still scale down cleanly.
+     */
     resize: function (cssWidth, cssHeight, ratio) {
-      this.pixelRatio = Math.min(2, ratio || 1);
+      this.pixelRatio = Math.min(1.5, ratio || 1);
       var w = Math.max(1, Math.round(cssWidth * this.pixelRatio)), h = Math.max(1, Math.round(cssHeight * this.pixelRatio));
       if (this.canvas.width !== w) this.canvas.width = w;
       if (this.canvas.height !== h) this.canvas.height = h;

@@ -15,6 +15,7 @@
       this.musicGain = 0.35;
       this.masterGain = 1;
       this.cancelMusic = false;
+      this.reset = false;
       this.now = 0;
       this.voiceCount = 0;
     }
@@ -49,7 +50,8 @@
     SynthRenderer.prototype = {
       /**
        * Takes a message from the main thread: `{type: 'voices', voices}`, `{type: 'gains', effects, music,
-       * master}` or `{type: 'cancelMusic'}`. Voices arrive as plain data and get their prototype back here.
+       * master}`, `{type: 'cancelMusic'}` or `{type: 'reset'}` (silence everything at once). Voices arrive as
+       * plain data and get their prototype back here.
        */
       receive: function (message) {
         var box = this.inbox;
@@ -70,6 +72,10 @@
           case 'cancelMusic':
             box.pending = box.pending.filter(function (v) { return v.bus !== 1; });
             box.cancelMusic = true;
+            break;
+          case 'reset':
+            box.pending.length = 0;
+            box.reset = true;
             break;
         }
       },
@@ -94,6 +100,12 @@
 
       collect: function () {
         var box = this.inbox;
+        if (box.reset) {
+          box.reset = false;
+          this.voices = [];
+          this.scheduled = [];
+          this.reverb = new Reverb(this.sampleRate);
+        }
         // Cancel first: music still pending was dropped when it was cancelled, so what is pending now came
         // after (the music started again).
         if (box.cancelMusic) {

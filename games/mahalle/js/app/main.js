@@ -9,6 +9,18 @@
     startTime: 0.36,
     /** How often the music is kept a couple of bars ahead, in milliseconds. */
     musicInterval: 250,
+    /** Seconds between drawn frames while playing: at most 60 fps, also on 120 Hz screens. */
+    frameInterval: 1 / 60,
+    /**
+     * Behind the start card and in the sleeping town after the goodnight, fewer frames save battery. 1/20 s is
+     * three simulation steps, inside TownScene.update's four, so town time keeps pace.
+     */
+    idleFrameInterval: 1 / 20,
+
+    /** `wake()` leaves `saidGoodnight` set, so the next game counts as playing again through `isAsleep`. */
+    frameIntervalFor: function (started, session) {
+      return started && !(session.isAsleep && session.saidGoodnight) ? Main.frameInterval : Main.idleFrameInterval;
+    },
 
     start: function (win, doc) {
       var canvas = doc.getElementById('town');
@@ -86,6 +98,9 @@
       function applySettings() {
         speaker.mode = settings.soundOn ? settings.language : 'off';
         synth.isMuted = !settings.soundOn;
+        // A running audio context keeps iOS's audio awake even when silent. start() resumes only from a tap or
+        // after one, which every caller here is.
+        if (started && settings.soundOn && isVisible()) synth.start(); else synth.suspend();
         if (started && isVisible() && settings.musicOn && settings.soundOn) music.start(); else music.stop();
         if (!settings.soundOn) speaker.stop();
         scene.town.clock.dayLength = settings.dayMinutes * 60;
@@ -97,8 +112,6 @@
       doc.querySelector('[data-start]').addEventListener('click', function () {
         started = true;
         body.classList.add('is-started');
-        // Browsers only let sound start from a tap.
-        synth.start();
         speaker.unlock();
         applySettings();
         if (settings.kioskLock) lock.enterFullScreen();
@@ -112,7 +125,7 @@
 
       keepMusicAhead(win, music, scene, session, function () { return started && isVisible(); });
 
-      var frames = frameLoop(win, function (now, elapsed) {
+      var frames = frameLoop(win, function () { return Main.frameIntervalFor(started, session); }, function (now, elapsed) {
         scene.update(now);
         scene.updateActions(Math.min(0.25, elapsed));
         // The parent's session counts real visible time, even through slow frames.
@@ -120,11 +133,10 @@
         renderer.render(scene);
       });
       // iOS suspends audio after an interruption; start() resumes it, and only from a gesture.
-      canvas.addEventListener('pointerdown', function () { if (started) synth.start(); });
+      canvas.addEventListener('pointerdown', function () { if (started && settings.soundOn) synth.start(); });
       doc.addEventListener('visibilitychange', function () {
         if (isVisible()) {
           frames.run();
-          if (started) synth.start();
         } else {
           frames.pause();
           speaker.stop();
@@ -151,12 +163,20 @@
     }, Main.musicInterval);
   }
 
-  /** Calls `frame(now, elapsed)` (seconds) on every animation frame while running; a pause forgets the last frame. */
-  function frameLoop(win, frame) {
-    var request = null, last = null;
+  /**
+   * Calls `frame(now, elapsed)` (seconds) on animation frames while running, at most once per `interval()`
+   * seconds on average, whatever the screen's refresh rate; a pause forgets the last frame.
+   */
+  function frameLoop(win, interval, frame) {
+    var request = null, last = null, due = null;
     function loop(t) {
       request = win.requestAnimationFrame(loop);
       var now = t / 1000;
+      // Each frame is due one interval after the previous due time (not the previous frame), with a little
+      // tolerance for timestamp jitter; after falling a whole interval behind, the schedule starts over.
+      if (due != null && now < due - 0.002) return;
+      var step = interval();
+      due = due == null || now - due > step ? now + step : due + step;
       var elapsed = last == null ? 0 : Math.max(0, now - last);
       last = now;
       frame(now, elapsed);
@@ -167,6 +187,7 @@
         if (request != null) win.cancelAnimationFrame(request);
         request = null;
         last = null;
+        due = null;
       }
     };
   }
@@ -190,6 +211,7 @@
     return M.size(Math.max(1, Math.round(box.width || win.innerWidth)), Math.max(1, Math.round(box.height || win.innerHeight)));
   }
 
+  Main.frameLoop = frameLoop;
   M.Main = Main;
 
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {
