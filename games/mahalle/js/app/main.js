@@ -52,6 +52,20 @@
       var started = false;
       var controls = null;
       var again = doc.getElementById('again');
+      var frames = null;
+
+      /** The goodnight screen's Play again, shown only after a parent's hold so a toddler cannot restart. */
+      function revealPlayAgain() {
+        again.querySelector('[data-again-hint]').hidden = true;
+        again.querySelector('[data-again-actions]').hidden = false;
+        again.querySelector('[data-again]').focus();
+      }
+
+      /** Back to the hint for grown-ups, for the next goodnight. */
+      function resetPlayAgain() {
+        again.querySelector('[data-again-hint]').hidden = false;
+        again.querySelector('[data-again-actions]').hidden = true;
+      }
 
       var session = new M.Session(scene, settings, {
         speaker: speaker,
@@ -59,9 +73,18 @@
           body.classList.add('is-asleep');
           controls.closePanel();
         },
+        onGoodnight: function () { body.classList.add('is-bye'); },
+        onOver: function () {
+          body.classList.add('is-over');
+          // Nothing shows through the screen: no frames and no audio until Play again.
+          frames.pause();
+          applySettings();
+        },
         onWake: function () {
-          body.classList.remove('is-asleep');
-          again.hidden = true;
+          body.classList.remove('is-asleep', 'is-bye', 'is-over');
+          resetPlayAgain();
+          applySettings();
+          if (isVisible()) frames.run();
         }
       });
       var lock = new M.Lock(settings, { doc: doc, win: win }, {
@@ -70,9 +93,8 @@
         onChange: function () { if (controls) controls.refresh(); },
         onExit: function () {
           if (!session.isAsleep) return;
-          again.hidden = false;
-          var button = again.querySelector('[data-again]');
-          if (button) button.focus();
+          session.finish();
+          revealPlayAgain();
         }
       });
       controls = new M.Controls(doc, settings, {
@@ -97,11 +119,12 @@
 
       function applySettings() {
         speaker.mode = settings.soundOn ? settings.language : 'off';
-        synth.isMuted = !settings.soundOn;
+        var playing = started && !session.isOver;
+        synth.isMuted = !settings.soundOn || session.isOver;
         // A running audio context keeps iOS's audio awake even when silent. start() resumes only from a tap or
         // after one, which every caller here is.
-        if (started && settings.soundOn && isVisible()) synth.start(); else synth.suspend();
-        if (started && isVisible() && settings.musicOn && settings.soundOn) music.start(); else music.stop();
+        if (playing && settings.soundOn && isVisible()) synth.start(); else synth.suspend();
+        if (playing && isVisible() && settings.musicOn && settings.soundOn) music.start(); else music.stop();
         if (!settings.soundOn) speaker.stop();
         scene.town.clock.dayLength = settings.dayMinutes * 60;
         lock.apply();
@@ -125,7 +148,7 @@
 
       keepMusicAhead(win, music, scene, session, function () { return started && isVisible(); });
 
-      var frames = frameLoop(win, function () { return Main.frameIntervalFor(started, session); }, function (now, elapsed) {
+      frames = frameLoop(win, function () { return Main.frameIntervalFor(started, session); }, function (now, elapsed) {
         scene.update(now);
         scene.updateActions(Math.min(0.25, elapsed));
         // The parent's session counts real visible time, even through slow frames.
@@ -136,7 +159,7 @@
       canvas.addEventListener('pointerdown', function () { if (started && settings.soundOn) synth.start(); });
       doc.addEventListener('visibilitychange', function () {
         if (isVisible()) {
-          frames.run();
+          if (!session.isOver) frames.run();
         } else {
           frames.pause();
           speaker.stop();

@@ -140,6 +140,46 @@ test('the narrator says goodnight once, after dusk has set in', () => {
   assert.deepStrictEqual(said, ['line-goodnight']);
 });
 
+test('the goodbye comes with the goodnight line, and the game is over a few seconds later', () => {
+  const scene = fakeScene('night', 0);
+  const events = [];
+  const session = new M.Session(scene, new M.Settings(null), {
+    onGoodnight: () => events.push(['goodnight', session.sleptFor]),
+    onOver: () => events.push(['over', session.sleptFor])
+  });
+  session.sleep();
+  for (let i = 0; i < 80; i++) session.tick(0.25);
+  assert.deepStrictEqual(events.map((e) => e[0]), ['goodnight', 'over']);
+  assert.strictEqual(events[1][1] - events[0][1], M.Session.byeDuration);
+  assert.strictEqual(session.isOver, true);
+});
+
+test('the game cannot end while the town is awake', () => {
+  let over = 0;
+  const session = new M.Session(fakeScene('day', 1), new M.Settings(null), { onOver: () => { over += 1; } });
+  session.finish();
+  assert.strictEqual(over, 0);
+  assert.strictEqual(session.isOver, false);
+});
+
+test('a parent\'s hold ends the game at once, and the goodbye does not end it again', () => {
+  let over = 0;
+  const session = new M.Session(fakeScene('night', 0), new M.Settings(null), { onOver: () => { over += 1; } });
+  session.sleep();
+  session.finish();
+  assert.strictEqual(over, 1);
+  for (let i = 0; i < 80; i++) session.tick(0.25);
+  assert.strictEqual(over, 1);
+});
+
+test('play again starts a game that is not over', () => {
+  const session = new M.Session(fakeScene('night', 0), new M.Settings(null), {});
+  session.sleep();
+  session.finish();
+  session.wake();
+  assert.strictEqual(session.isOver, false);
+});
+
 test('play again wakes the town and starts the timer over', () => {
   const scene = fakeScene('night', 0);
   let woken = 0;

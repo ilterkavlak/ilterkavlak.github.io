@@ -111,6 +111,28 @@
       background: #FFFFFF; border: 2px solid var(--ink); border-bottom-width: 3px; border-radius: 7px;
     }
     .card a, .panel a { color: #2F8FC9; font-weight: 600; }
+
+    /* The goodbye over the night town, then the goodnight screen fading in: the game is over. */
+    .bye {
+      position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; text-align: center;
+      pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
+      font-size: clamp(48px, 12vw, 104px); font-weight: 800; line-height: 1.1; color: var(--sun);
+      -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill;
+    }
+    .bye small { display: block; font-size: 0.45em; color: #FFFFFF; }
+    .bye .wave { display: inline-block; -webkit-text-stroke: 0; transform-origin: 70% 80%; }
+    body.is-bye .bye { opacity: 1; }
+    body.is-bye .bye .wave { animation: wave 1.2s ease-in-out 3; }
+    @keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(18deg); } 75% { transform: rotate(-12deg); } }
+    /* Fades in slowly, goes at once on Play again. No panning, which would cancel a finger holding the corner. */
+    #again { background: #18203D; opacity: 0; visibility: hidden; touch-action: none; }
+    body.is-over #again { opacity: 1; visibility: visible; transition: opacity 4s ease; }
+    #again .moon { margin: 0 0 6px; font-size: 64px; line-height: 1; }
+    #again .parents { margin-top: 14px; text-align: center; }
+    @media (prefers-reduced-motion: reduce) {
+      .bye, body.is-over #again { transition-duration: 0s; }
+      body.is-bye .bye .wave { animation: none; }
+    }
     .links { margin: 14px 0 0; font-size: 15px; }
     @media (max-height: 560px) {
       .card { padding: 16px 20px; }
@@ -176,12 +198,18 @@
     </div>
   </div>
 
-  <div class="card-screen" id="again" hidden>
+  <div class="bye" aria-hidden="true"><span><span class="wave">👋</span> Bye bye!</span><small>Hoşça kal!</small></div>
+
+  <div class="card-screen" id="again" role="dialog" aria-label="Goodnight">
     <div class="card">
+      <p class="moon" aria-hidden="true">🌙</p>
       <h1>Goodnight</h1>
-      <p class="sub">İyi geceler! The town is asleep.</p>
-      <button class="play" type="button" data-again>▶ Play again</button>
-      <p class="links"><a href="../index.html">← Back to games</a></p>
+      <p class="sub">İyi geceler! The town is asleep. See you next time!</p>
+      <p class="parents" data-again-hint>For grown-ups: to play again, hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.</p>
+      <div data-again-actions hidden>
+        <button class="play" type="button" data-again>▶ Play again</button>
+        <p class="links"><a href="../index.html">← Back to games</a></p>
+      </div>
     </div>
   </div>
 
