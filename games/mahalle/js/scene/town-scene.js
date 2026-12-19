@@ -293,8 +293,8 @@
         this.step(TownScene.fixedStep);
         steps += 1;
       }
-      // After a stall, skip ahead rather than racing to catch up.
-      if (steps === 4) this.backlog = 0;
+      // After a stall, skip ahead rather than racing to catch up; a remainder under one step is kept.
+      if (this.backlog >= TownScene.fixedStep) this.backlog = 0;
       // Drawn by the time simulated, not the frame's, so gestures keep time in slow frames.
       this.syncNodes(steps * TownScene.fixedStep);
     },

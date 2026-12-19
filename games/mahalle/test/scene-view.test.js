@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { load } = require('./load');
+const { frameClock } = require('./frame-clock');
 
 const M = load();
 const { WorldLayout, NightShade, Effects, CameraRig, TownScene } = M;
@@ -267,4 +268,21 @@ test('while asleep, keys only look round', () => {
   assert.deepStrictEqual(speaker.said, []);
   scene.keyCodeDown(M.KeyMap.arrowRight);
   assert.ok(scene.rig.center.x > x);
+});
+
+// Frame rate
+
+test('town time keeps pace with real time at the playing and the idle frame rates', () => {
+  // 30 Hz: Safari's animation frames in Low Power Mode.
+  for (const hz of [30, 60, 120]) {
+    for (const interval of [M.Main.frameInterval, M.Main.idleFrameInterval]) {
+      const scene = town();
+      const win = frameClock(hz);
+      M.Main.frameLoop(win, () => interval, (now) => scene.update(now)).run();
+      const start = scene.elapsed, seconds = 60;
+      win.advance(seconds);
+      const simulated = scene.elapsed - start;
+      assert.ok(Math.abs(simulated - seconds) / seconds < 0.01, `${hz} Hz at ${interval}: ${simulated} s of town time`);
+    }
+  }
 });

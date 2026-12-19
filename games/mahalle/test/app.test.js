@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { load } = require('./load');
+const { frameClock } = require('./frame-clock');
 
 // The core, the catalog and the app files only: the app's logic does not need the town.
 const M = load({ upTo: 'catalog' });
@@ -164,4 +165,46 @@ test('snapshot options read the query like the Mac app reads its flags', () => {
   assert.strictEqual(o.warmup, 40);
   assert.ok(M.Snapshot.isRequested('?snapshot&time=1'));
   assert.ok(!M.Snapshot.isRequested('?time=1'));
+});
+
+test('the frame loop draws at most once per interval, whatever the refresh rate', () => {
+  for (const hz of [30, 60, 75, 120, 144]) {
+    for (const interval of [M.Main.frameInterval, M.Main.idleFrameInterval]) {
+      const win = frameClock(hz);
+      const elapsed = [];
+      M.Main.frameLoop(win, () => interval, (now, dt) => elapsed.push(dt)).run();
+      win.advance(10);
+      const fps = elapsed.length / 10, expected = Math.min(hz, 1 / interval);
+      assert.ok(Math.abs(fps - expected) <= 0.2, `${hz} Hz at interval ${interval}: ${fps} fps`);
+      const average = elapsed.slice(1).reduce((sum, dt) => sum + dt, 0) / (elapsed.length - 1);
+      assert.ok(Math.abs(average - 1 / expected) < 0.001, `${hz} Hz: average elapsed ${average}`);
+    }
+  }
+});
+
+test('the frame loop follows a changed interval', () => {
+  const win = frameClock(60);
+  let interval = 1 / 60, drawn = 0;
+  M.Main.frameLoop(win, () => interval, () => { drawn += 1; }).run();
+  win.advance(1);
+  assert.ok(Math.abs(drawn - 60) <= 1);
+  drawn = 0;
+  interval = 1 / 20;
+  win.advance(1);
+  assert.ok(Math.abs(drawn - 20) <= 1, `drew ${drawn}`);
+});
+
+test('the frame rate is low on the start card and after the goodnight, and back to full after play again', () => {
+  const settings = new M.Settings(null);
+  const session = new M.Session(fakeScene('night', 0), settings, {});
+  assert.strictEqual(M.Main.frameIntervalFor(false, session), M.Main.idleFrameInterval);
+  assert.strictEqual(M.Main.frameIntervalFor(true, session), M.Main.frameInterval);
+  for (let i = 0; i < 601; i++) session.tick(1);
+  assert.ok(session.isAsleep && !session.saidGoodnight);
+  assert.strictEqual(M.Main.frameIntervalFor(true, session), M.Main.frameInterval);
+  for (let i = 0; i < 40; i++) session.tick(0.25);
+  assert.ok(session.saidGoodnight);
+  assert.strictEqual(M.Main.frameIntervalFor(true, session), M.Main.idleFrameInterval);
+  session.wake();
+  assert.strictEqual(M.Main.frameIntervalFor(true, session), M.Main.frameInterval);
 });

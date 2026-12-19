@@ -397,3 +397,116 @@ test('the language mode cycles TR+EN, TR, EN, off', () => {
   for (let i = 0; i < 4; i++) order.push(A.LanguageMode.next(order[order.length - 1]));
   assert.deepStrictEqual(order, ['turkishThenEnglish', 'turkish', 'english', 'off', 'turkishThenEnglish']);
 });
+
+// MARK: Suspending
+
+/**
+ * Runs `body(context)` with a fake AudioContext (no worklet, so the synth takes the script-processor path)
+ * whose state changes a microtask after resume() or suspend(), as WebKit's does.
+ */
+async function withFakeAudio(body) {
+  const contexts = [];
+  class FakeContext {
+    constructor() {
+      this.state = 'suspended';
+      this.sampleRate = 44100;
+      this.destination = {};
+      contexts.push(this);
+    }
+    resume() { return Promise.resolve().then(() => { this.state = 'running'; }); }
+    suspend() { return Promise.resolve().then(() => { this.state = 'suspended'; }); }
+    createScriptProcessor() { this.node = { connect() {} }; return this.node; }
+  }
+  const saved = globalThis.AudioContext;
+  globalThis.AudioContext = FakeContext;
+  try {
+    await body(contexts);
+  } finally {
+    globalThis.AudioContext = saved;
+  }
+}
+
+/** Renders one buffer through the fake script processor, so the synth reports its voices. */
+function processBuffer(context) {
+  const left = new Float32Array(1024), right = new Float32Array(1024);
+  context.node.onaudioprocess({ outputBuffer: { length: 1024, getChannelData: (c) => (c ? right : left) } });
+}
+
+/** A live synth started on a fake context, once the context runs. */
+async function startedSynth(contexts) {
+  const synth = Synth.live();
+  synth.start();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.strictEqual(contexts[0].state, 'running');
+  return synth;
+}
+
+test('suspending a live synth before it starts makes no audio context', async () => {
+  await withFakeAudio(async (contexts) => {
+    Synth.live().suspend();
+    assert.strictEqual(contexts.length, 0);
+  });
+});
+
+test('a live synth suspends its audio, and start resumes it', async () => {
+  await withFakeAudio(async (contexts) => {
+    const synth = await startedSynth(contexts);
+    synth.suspend();
+    await Promise.resolve();
+    assert.strictEqual(contexts[0].state, 'suspended');
+    synth.start();
+    await Promise.resolve();
+    assert.strictEqual(contexts[0].state, 'running');
+  });
+});
+
+test('suspending overrides a resume still in flight', async () => {
+  await withFakeAudio(async (contexts) => {
+    const synth = await startedSynth(contexts);
+    synth.suspend();
+    await Promise.resolve();
+    synth.start();
+    synth.suspend();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.strictEqual(contexts[0].state, 'suspended');
+  });
+});
+
+test('a muted live synth drops sounds instead of keeping them for later', async () => {
+  await withFakeAudio(async (contexts) => {
+    const synth = await startedSynth(contexts);
+    synth.isMuted = true;
+    SoundEffect.play('bell', synth);
+    await Promise.resolve();
+    processBuffer(contexts[0]);
+    assert.strictEqual(synth.voiceCount, 0);
+    synth.isMuted = false;
+    SoundEffect.play('bell', synth);
+    await Promise.resolve();
+    processBuffer(contexts[0]);
+    assert.ok(synth.voiceCount > 0);
+  });
+});
+
+test('unmuting drops what was playing at the mute, reverb tail included', () => {
+  const synth = Synth.offline();
+  SoundEffect.play('bell', synth);
+  synth.play(Synth.Patch.sine(440).vol(0.3), 0.5, { at: 3 });
+  synth.render(0.2);
+  // Muted and unmuted with no audio in between, as when the audio was suspended.
+  synth.isMuted = true;
+  synth.isMuted = false;
+  const { left, right } = synth.render(4);
+  assert.strictEqual(synth.voiceCount, 0);
+  assert.ok(left.every((x) => x === 0) && right.every((x) => x === 0));
+});
+
+test('sounds played after unmuting are heard', () => {
+  const synth = Synth.offline();
+  synth.isMuted = true;
+  synth.isMuted = false;
+  SoundEffect.play('bell', synth);
+  assert.ok(max(synth.render(0.5).left) > 0.001);
+});

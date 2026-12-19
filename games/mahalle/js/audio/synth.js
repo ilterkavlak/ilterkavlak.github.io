@@ -90,6 +90,8 @@
 
     get isMuted() { return this._isMuted; },
     set isMuted(value) {
+      // What was playing at the mute waits in the suspended audio: drop it, rather than play it on unmute.
+      if (this._isMuted && !value) this._send({ type: 'reset' });
       this._isMuted = value;
       this._sendGains();
     },
@@ -118,8 +120,13 @@
       return this.renderer ? this.renderer.inbox.voiceCount : this._reported.voiceCount;
     },
 
-    /** Whether sounds are being played (a live synth after `start()`, or an offline one). */
-    get isRendering() { return this.renderer !== null || this._port !== null || this.context !== null; },
+    /**
+     * Whether sounds are being played (a live synth after `start()`, or an offline one) and not muted: muted
+     * sounds are dropped, not kept for when the suspended audio comes back.
+     */
+    get isRendering() {
+      return !this._isMuted && (this.renderer !== null || this._port !== null || this.context !== null);
+    },
 
     // MARK: Live output
 
@@ -161,6 +168,14 @@
       } else {
         this._connectScriptProcessor();
       }
+    },
+
+    /** Pauses the live audio, so a muted or hidden page does not keep the audio hardware awake. */
+    suspend: function () {
+      // Not only when 'running': a resume still in flight reads 'suspended' and must be overridden too.
+      if (!this.context || this.context.state === 'closed') return;
+      var suspended = this.context.suspend();
+      if (suspended && suspended.catch) suspended.catch(function () {});
     },
 
     _connectWorklet: function () {
