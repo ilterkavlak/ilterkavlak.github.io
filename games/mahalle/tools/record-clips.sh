@@ -3,6 +3,7 @@
 # each game. Reads lines of key<TAB>Turkish<TAB>English. `say -o` writes a file and plays nothing. Needs macOS with the
 # Yelda (Enhanced) and Zoe (Enhanced) voices (System Settings > Accessibility > Spoken Content > System voice > Manage
 # Voices).
+# RATE is how fast they speak, in words a minute (150).
 # Usage: record-clips.sh <folder> [--force] < names.tsv   (without --force, clips that already exist are kept)
 set -eu
 
@@ -32,7 +33,7 @@ while IFS="$tab" read -r key tr en; do
     out="$folder/$language/$key.m4a"
     [ "$force" = 0 ] && [ -s "$out" ] && continue
     if [ "$language" = tr ]; then voice=$tr_voice; text=$tr; else voice=$en_voice; text=$en; fi
-    say -v "$voice" -r 150 -o "$work/clip.aiff" "$text"
+    say -v "$voice" -r "${RATE:-150}" -o "$work/clip.aiff" "$text"
     afconvert -f m4af -d aac -b 48000 -c 1 "$work/clip.aiff" "$work/clip.m4a"
     mv "$work/clip.m4a" "$out"
     count=$((count + 1))

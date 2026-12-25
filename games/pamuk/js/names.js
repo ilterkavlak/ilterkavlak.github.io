@@ -1,6 +1,6 @@
-// What a tap can be heard to say: the thing's real sound, where it has one, and its name in Turkish or English. Names
-// Mahalle already has are read and played from there; the others are recorded by tools/record-names.sh into
-// sounds/tr|en/<key>.m4a. The real sounds are in sounds/real/<key>.m4a; sounds/credits.html says whose they are.
+// What a tap can be heard to say: the thing's real sound, where it has one, and its name in Turkish or English. The names
+// are recorded by tools/record-names.sh into sounds/tr|en/<key>.m4a. The real sounds are in sounds/real/<key>.m4a;
+// sounds/credits.html says whose they are.
 (function (P) {
   'use strict';
 
@@ -15,24 +15,19 @@
     darkCloud: ['Yağmur bulutu!', 'Rain cloud!'], puddle: ['Su birikintisi!', 'Puddle!'], mushroom: ['Mantar!', 'Mushroom!'], carrot: ['Havuç!', 'Carrot!'], lantern: ['Fener!', 'Lantern!'],
     tub: ['Küvet!', 'Bathtub!'], foam: ['Köpük!', 'Foam!'], bubble: ['Baloncuk!', 'Bubble!'], towel: ['Havlu!', 'Towel!'], mirror: ['Ayna!', 'Mirror!'], rubberDuck: ['Lastik ördek!', 'Rubber duck!'],
     red: ['Kırmızı!', 'Red!'], orange: ['Turuncu!', 'Orange!'], yellow: ['Sarı!', 'Yellow!'], green: ['Yeşil!', 'Green!'], blue: ['Mavi!', 'Blue!'], purple: ['Mor!', 'Purple!'],
-    n1: ['Bir!', 'One!'], n2: ['İki!', 'Two!'], n3: ['Üç!', 'Three!'], n4: ['Dört!', 'Four!']
+    n1: ['Bir!', 'One!'], n2: ['İki!', 'Two!'], n3: ['Üç!', 'Three!'], n4: ['Dört!', 'Four!'],
+    window: ['Pencere!', 'Window!'], sun: ['Güneş!', 'Sun!'], moon: ['Ay!', 'Moon!'], star: ['Yıldız!', 'Star!'], cloud: ['Bulut!', 'Cloud!'], rainbow: ['Gökkuşağı!', 'Rainbow!'],
+    wheelbarrow: ['El arabası!', 'Wheelbarrow!'], tree: ['Ağaç!', 'Tree!'], house: ['Ev!', 'House!'], book: ['Kitap!', 'Book!'], butterfly: ['Kelebek!', 'Butterfly!'], bee: ['Arı!', 'Bee!'],
+    cow: ['İnek!', 'Cow!'], dog: ['Köpek!', 'Dog!'], cat: ['Kedi!', 'Cat!'], hen: ['Tavuk!', 'Hen!'], duck: ['Ördek!', 'Duck!'], frog: ['Kurbağa!', 'Frog!'], fish: ['Balık!', 'Fish!']
   };
 
   /** Only what makes a sound in real life has one: name → recording. */
   var sounds = { cow: 'cow', dog: 'dog', cat: 'cat', hen: 'hen', duck: 'duck', frog: 'frog', owl: 'owl', bee: 'bee', bird: 'bird', wateringCan: 'pour' };
 
-  /** `{ key, tr, en, base }`: what is said, and the folder its clips are in. */
-  function nameOf(id) {
-    if (words[id]) return { key: id, tr: words[id][0], en: words[id][1], base: 'sounds/' };
-    var name = globalThis.M.ThingKind.name(id === 'hen' ? 'chicken' : id);
-    return { key: name.key, tr: name.tr, en: name.en, base: '../mahalle/sounds/' };
-  }
-
   P.words = words;
   P.sounds = sounds;
-  P.nameOf = nameOf;
   P.soundOf = function (actor) { return sounds[actor.name] || null; };
   /** The language of the text and the names: 'tr' or 'en'. */
   P.language = 'en';
-  P.label = function (id) { return nameOf(id)[P.language].replace(/!/g, ''); };
+  P.label = function (id) { return words[id][P.language === 'tr' ? 0 : 1].replace('!', ''); };
 })(globalThis.P = globalThis.P || {});

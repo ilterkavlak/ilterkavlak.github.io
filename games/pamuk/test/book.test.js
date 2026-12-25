@@ -16,8 +16,7 @@ const clip = (...parts) => {
 const recordings = fs.readdirSync(path.join(root, 'sounds/real')).map((file) => file.replace('.m4a', ''));
 
 function hasClips(id) {
-  const name = P.nameOf(id);
-  for (const language of ['tr', 'en']) assert.ok(clip(name.base, language, name.key + '.m4a'), `${id}: no ${language} clip`);
+  for (const language of ['tr', 'en']) assert.ok(clip('sounds', language, id + '.m4a'), `${id}: no ${language} clip`);
 }
 
 test('five stories of six pages', () => {

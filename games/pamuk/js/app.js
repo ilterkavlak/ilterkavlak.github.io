@@ -47,6 +47,8 @@
     var Speaker = globalThis.M && globalThis.M.Speaker, level = firstLevel(memory);
     // Without its script the book is silent, but opens.
     var speaker = Speaker ? new Speaker({}) : { playAll: function () {}, unlock: function () {}, stop: function () {} };
+    /** Seconds between a sound and the name, so that each is heard on its own. */
+    speaker.gap = 0.45;
     return {
       isMissing: !Speaker,
       get level() { return level; },
@@ -58,9 +60,9 @@
       /** The real sound, if there is one, and then the name; whatever was playing stops. */
       say: function (sound, word) {
         if (level === 'off' || doc.hidden) return;
-        var urls = sound ? ['sounds/real/' + sound + '.m4a'] : [], name = P.nameOf(word);
-        if (level === 'words') urls.push(name.base + P.language + '/' + name.key + '.m4a' + (P.words[word] ? '?v=2' : ''));
-        speaker.playAll(urls);
+        var clips = sound ? ['real/' + sound] : [];
+        if (level === 'words') clips.push(P.language + '/' + word);
+        speaker.playAll(clips.map(function (clip) { return 'sounds/' + clip + '.m4a?v=3'; }));
       },
       /** From a finished tap, click or key: iOS lets the speaker play from then on. */
       wake: function () { if (level !== 'off' && !doc.hidden) speaker.unlock(); },
@@ -234,6 +236,5 @@
   P.Sound = Sound;
   P.firstLanguage = firstLanguage;
   P.taleHtml = taleHtml;
-  // Without Mahalle's names no page can open: the cover then keeps its title and the way back.
-  if (typeof document !== 'undefined' && globalThis.M && globalThis.M.ThingKind) start(window, document);
+  if (typeof document !== 'undefined') start(window, document);
 })(globalThis.P);

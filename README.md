@@ -42,7 +42,7 @@ games/mahalle/        Mahalle: index.html, js/<group>/*.js (classic scripts load
                       snapshot.sh), test/ (node --test), PORTING.md (the Swift → JS contract)
 games/pamuk/          Pamuk: index.html, book.css, js/art/ (the drawings), js/pages/ (the stories),
                       js/stage.js, js/app.js, sounds/, tools/, test/. It also loads Mahalle's
-                      speaker and recorded names from games/mahalle/
+                      speaker from games/mahalle/
 templates/            Copy-me starting points: project.html, post.html, game.html
 ```
 
@@ -163,9 +163,9 @@ Sound: a thing is heard only if it makes that sound in real life, from a real re
 page you were on are kept in `localStorage` (`pamuk.*` keys).
 
 A page is data in `js/pages/chapter-N.js`; `js/pages/book.js` says what a line of the text can do.
-Each actor has its picture and its place in landscape (`at`) and in portrait (`p`). Names that
-Mahalle lacks are in `js/names.js`; after adding one run `games/pamuk/tools/record-names.sh` (macOS;
-it plays nothing). `tools/make-sounds.py` cuts the recordings and writes the credits.
+Each actor has its picture and its place in landscape (`at`) and in portrait (`p`). The names
+are in `js/names.js`; after adding one run `games/pamuk/tools/record-names.sh` (macOS; it plays
+nothing). `tools/make-sounds.py` cuts the recordings and writes the credits.
 
 ```sh
 node --test games/pamuk/test/*.test.js

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts the real sounds of the book out of recordings from Wikimedia Commons: sounds/real/<key>.m4a and, with whose
-they are, sounds/credits.html. Every clip is about a second, so that the name that follows it comes soon.
+they are, sounds/credits.html. Every clip was chosen by ear and is long enough to be recognised.
 Usage: tools/make-sounds.py <folder with the recordings, under their names on Commons, as 16-bit mono WAV>
 """
 import array, html, math, os, subprocess, sys, tempfile, urllib.parse, wave
@@ -16,22 +16,26 @@ def licence(kind, version):
 
 # key, what it is, recording, from, to (seconds), author, licence
 CLIPS = [
-    ('cow', 'Cow', 'Single Cow Moo.ogg', 1.1, 2.75, 'MichaeltheFox8621', licence(BY_SA, '4.0')),
-    ('dog', 'Dog', 'Barking of a dog.ogg', 1.12, 2.25, 'Amada44', licence(BY_SA, '3.0')),
-    ('cat', 'Cat', 'Meow of a pleading cat.oga', 0.25, 1.35, 'Heismark', PUBLIC),
-    ('hen', 'Hens', 'Hens leaving coop.ogg', 1.3, 2.7, 'alys', PUBLIC),
-    ('duck', 'Duck', 'Anas platyrhynchos - Mallard XC62258.mp3', 1.02, 2.35, 'Jonathon Jongsma', licence(BY_SA, '3.0')),
-    ('frog', 'Frogs', 'Froesche rieselfelder.ogg', 24.15, 25.4, 'Guido Gerding', licence(BY_SA, '3.0')),
-    ('owl', 'Owl', 'Strix aluco male.oga', 5.35, 6.85, 'Vianney Bajart', licence(BY_SA, '4.0')),
-    ('bee', 'Bee', 'Bee sounds near Cologne, Germany - reinsamba.wav', 16.4, 17.6, 'reinsamba', licence(BY, '3.0')),
-    ('bird', 'Bird', 'Erithacus rubecula chirping.ogg', 36.55, 37.95, 'Amada44', licence(BY, '3.0')),
-    ('knock', 'Knocking', 'Knocking on wood or door.ogg', 0.12, 1.3, 'stephan', PUBLIC),
-    ('crunch', 'Crunching', 'Crunching munching grinding.ogg', 9.65, 10.8, 'stephan', PUBLIC),
-    ('splash', 'Splash', 'Bathtub water splashes.ogg', 37.7, 38.9, 'gradha', PUBLIC),
-    ('rain', 'Rain', 'Rain on leaves (Gravity Sound).wav', 69.4, 71.0, 'Gravity Sound', licence(BY, '4.0')),
-    ('pour', 'Pouring water', 'Pouring water in mug in sink.ogg', 13.0, 14.5, 'earthcalling', PUBLIC),
+    ('cow', 'Cow', 'Single Cow Moo.ogg', 0.8, 3.4, 'MichaeltheFox8621', licence(BY_SA, '4.0')),
+    ('dog', 'Dog', 'Perro ladrando.ogg', 0, 2.6, 'Armartinell', licence(BY_SA, '4.0')),
+    ('cat', 'Cat', 'Felis silvestris catus meows.ogg', 5, 7.6, 'Tobias Puderer', licence(BY_SA, '3.0')),
+    ('hen', 'Hen', 'Hen announcing shes lain an egg.ogg', 3, 6, 'alys', PUBLIC),
+    ('duck', 'Duck', 'Anas platyrhynchos - Mallard XC112828.mp3', 8, 10.8, 'Jonathon Jongsma', licence(BY_SA, '3.0')),
+    ('frog', 'Frogs', 'Froesche rieselfelder.ogg', 24, 26.6, 'Guido Gerding', licence(BY_SA, '3.0')),
+    ('owl', 'Owl', 'Tawny Owl (Strix aluco).ogg', 0, 3.6, 'Chris Taklis', licence(BY_SA, '4.0')),
+    ('bee', 'Bee', 'Bee sounds near Cologne, Germany - reinsamba.wav', 9, 11.6, 'reinsamba', licence(BY, '3.0')),
+    ('bird', 'Bird', 'Erithacus rubecula chirping.ogg', 12, 14.7, 'Amada44', licence(BY, '3.0')),
+    ('knock', 'Knocking', 'Knock on door.wav', 0, 2.8, 'Asud12', ('CC0', 'https://creativecommons.org/publicdomain/zero/1.0/')),
+    ('crunch', 'Crunching', 'Eating potato snacks.ogg', 35, 37.6, 'russiandoll', PUBLIC),
+    ('splash', 'Splash', 'Bathtub water splashes.ogg', 37.5, 40.1, 'gradha', PUBLIC),
+    ('rain', 'Rain', 'Rain on leaves (Gravity Sound).wav', 48, 51, 'Gravity Sound', licence(BY, '4.0')),
+    ('pour', 'Pouring water', 'Pouring water in mug in sink.ogg', 12, 14.8, 'earthcalling', PUBLIC),
 ]
-LOUDNESS, PEAK = 2600, 24000  # about as loud as the spoken names, of 32767
+LOUDNESS, PEAK = 5200, 29000  # of 32767
+
+
+def rms(samples):
+    return math.sqrt(sum(s * s for s in samples) / len(samples))
 
 
 def cut(source, start, end):
@@ -41,11 +45,14 @@ def cut(source, start, end):
         rate = recording.getframerate()
         recording.setpos(int(start * rate))
         samples = array.array('h', recording.readframes(int((end - start) * rate)))
-    loudness = math.sqrt(sum(s * s for s in samples) / len(samples))
-    gain = min(LOUDNESS / loudness, PEAK / max(abs(s) for s in samples))
-    fade_in, fade_out = rate // 100, rate // 6
+    # As loud as its louder half, so that pauses do not count. The curve of tanh keeps the peaks from clipping.
+    step = rate // 20
+    louder = sorted((rms(samples[i:i + step]) for i in range(0, len(samples) - step, step)), reverse=True)
+    louder = louder[:len(louder) // 2]
+    gain = LOUDNESS / (sum(louder) / len(louder))
+    fade_in, fade_out = rate // 50, rate // 4
     for i, s in enumerate(samples):
-        samples[i] = int(s * gain * min(1, i / fade_in, (len(samples) - 1 - i) / fade_out))
+        samples[i] = int(PEAK * math.tanh(s * gain / PEAK) * min(1, i / fade_in, (len(samples) - 1 - i) / fade_out))
     return rate, samples
 
 
@@ -76,7 +83,7 @@ def main(folder):
   <!-- Written by tools/make-sounds.py. -->
   <p><a href="../index.html">← Pamuk and the Little Seed</a></p>
   <h1>Sound credits</h1>
-  <p>The real sounds in the book come from recordings on Wikimedia Commons. Each was cut to a second or two, faded and made equally loud; the clips of recordings under a CC BY-SA licence are available under that same licence.</p>
+  <p>The real sounds in the book come from recordings on Wikimedia Commons. Each was cut to a few seconds, faded and made equally loud; the clips of recordings under a CC BY-SA licence are available under that same licence.</p>
   <ul>
 %s  </ul>
 </body>

@@ -21,7 +21,7 @@ function sound(t, { hidden = false, data, refused } = {}) {
     pause() { this.paused = true; }
   };
   t.after(() => { delete globalThis.Audio; P.language = 'en'; });
-  const stop = (type) => () => { element.paused = true; element[type](); t.mock.timers.tick(200); };
+  const stop = (type) => (ms = 500) => { element.paused = true; element[type](); t.mock.timers.tick(ms); };
   return { sound: P.Sound(doc, memory(data)), played, doc, end: stop('ended'), fail: stop('error') };
 }
 
@@ -59,22 +59,40 @@ test('the real sound comes first, then the name, in one language; a new tap drop
   s.say('dog', 'dog');
   s.say(null, 'hen');
   end();
-  assert.deepStrictEqual(played, ['sounds/real/cow.m4a', '../mahalle/sounds/en/cow.m4a', 'sounds/en/carrot.m4a?v=2', 'sounds/real/dog.m4a', '../mahalle/sounds/tr/chicken.m4a']);
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a?v=3', 'sounds/en/cow.m4a?v=3', 'sounds/en/carrot.m4a?v=3', 'sounds/real/dog.m4a?v=3', 'sounds/tr/hen.m4a?v=3']);
 });
 
 test('a recording that cannot be played does not keep the name back', async (t) => {
-  const { sound: s, played } = sound(t, { refused: 'sounds/real/cow.m4a' });
+  const { sound: s, played } = sound(t, { refused: 'sounds/real/cow.m4a?v=3' });
   s.say('cow', 'cow');
   await new Promise((done) => setImmediate(done));
-  t.mock.timers.tick(200);
-  assert.deepStrictEqual(played, ['sounds/real/cow.m4a', '../mahalle/sounds/en/cow.m4a']);
+  t.mock.timers.tick(500);
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a?v=3', 'sounds/en/cow.m4a?v=3']);
+});
+
+test('the name leaves a pause after the sound', (t) => {
+  const { sound: s, played, end } = sound(t);
+  s.say('cow', 'cow');
+  end(449);
+  assert.strictEqual(played.length, 1);
+  t.mock.timers.tick(1);
+  assert.strictEqual(played.length, 2);
+});
+
+test('labels are in the chosen language', (t) => {
+  const before = P.language;
+  t.after(() => { P.language = before; });
+  P.language = 'tr';
+  assert.strictEqual(P.label('cow'), 'İnek');
+  P.language = 'en';
+  assert.strictEqual(P.label('cow'), 'Cow');
 });
 
 test('nor does one that breaks off', (t) => {
   const { sound: s, played, fail } = sound(t);
   s.say('cow', 'cow');
   fail();
-  assert.deepStrictEqual(played, ['sounds/real/cow.m4a', '../mahalle/sounds/en/cow.m4a']);
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a?v=3', 'sounds/en/cow.m4a?v=3']);
 });
 
 test('the sound button leaves out the names, then everything', (t) => {
@@ -86,7 +104,7 @@ test('the sound button leaves out the names, then everything', (t) => {
   s.next();
   s.say('dog', 'dog');
   s.wake();
-  assert.deepStrictEqual(played, ['sounds/real/cow.m4a']);
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a?v=3']);
   s.next();
   assert.strictEqual(s.level, 'words');
 });
@@ -100,5 +118,5 @@ test('nothing plays on a hidden page, and a turned page is quiet', (t) => {
   s.say('cow', 'cow');
   s.hush();
   end();
-  assert.deepStrictEqual(played, ['sounds/real/cow.m4a']);
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a?v=3']);
 });
