@@ -4,6 +4,15 @@
    entry here. Newest first. See README.md. */
 window.GAMES = [
   {
+    title: 'Pamuk and the Little Seed',
+    href: 'pamuk/index.html',
+    meta: 'Picture book · 5 chapters · touch · mouse',
+    tagline: 'A picture book to tell together with a two-year-old. A little rabbit plants a seed: wash, dress, count, feed the farm, jump in puddles and say goodnight. Everything you tap does something and says its name in Turkish and English.',
+    foot: 'Read →',
+    icon: '🐰',
+    accent: '#ff9f2e'
+  },
+  {
     title: 'Mahalle',
     href: 'mahalle/index.html',
     meta: 'Toddler toy · touch · keyboard',

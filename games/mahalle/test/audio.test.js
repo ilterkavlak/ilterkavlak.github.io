@@ -358,6 +358,21 @@ function withSpeaker(t, body) {
   }
 }
 
+test('an added name waits for the one being said, and a new name drops it', (t) => withSpeaker(t, (speaker) => {
+  speaker.mode = 'turkish';
+  speaker.add(duck);
+  speaker.add(cat);
+  assert.deepStrictEqual(FakeAudio.played, ['sounds/tr/duck.m4a']);
+  FakeAudio.last.finish();
+  t.mock.timers.tick(200);
+  assert.deepStrictEqual(FakeAudio.played, ['sounds/tr/duck.m4a', 'sounds/tr/cat.m4a']);
+  speaker.add(duck);
+  speaker.say(cat);
+  FakeAudio.last.finish();
+  t.mock.timers.tick(200);
+  assert.deepStrictEqual(FakeAudio.played, ['sounds/tr/duck.m4a', 'sounds/tr/cat.m4a', 'sounds/tr/cat.m4a']);
+}));
+
 test('a new name cuts off the one still being said', (t) => {
   withSpeaker(t, (speaker) => {
     speaker.say(duck);

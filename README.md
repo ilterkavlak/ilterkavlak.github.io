@@ -40,6 +40,9 @@ games/<slug>/         One folder per game (games/splash/ = index.html + splash.j
 games/mahalle/        Mahalle: index.html, js/<group>/*.js (classic scripts loaded in order by
                       js/load.js), sounds/ (recorded names), tools/ (record-names.sh,
                       snapshot.sh), test/ (node --test), PORTING.md (the Swift → JS contract)
+games/pamuk/          Pamuk: index.html, book.css, js/art/ (the drawings), js/pages/ (the story),
+                      js/stage.js, js/app.js, sounds/, tools/record-names.sh, test/. It also loads
+                      Mahalle's sound effects, speaker and recorded names from games/mahalle/
 templates/            Copy-me starting points: project.html, post.html, game.html
 ```
 
@@ -134,6 +137,33 @@ Checks (no packages; Node 18+ and Google Chrome):
 node --test games/mahalle/test/*.test.js
 games/mahalle/tools/snapshot.sh /tmp/day.png "time=0.45&x=1700"     # one muted headless frame
 games/mahalle/tools/snapshot.sh /tmp/town.png "time=0.8&full"       # the whole town at dusk
+```
+
+## Pamuk and the Little Seed
+
+An interactive picture book for a parent to tell to a two-year-old: a little rabbit plants a seed
+and looks after it until it is a sunflower. Five chapters of five pages:
+
+| Chapter | What it is about |
+|---|---|
+| Good Morning | light and dark, washing, clothes and colours, food, goodbye |
+| The Little Seed | digging, what is under the ground, water and sun, colours, a caterpillar |
+| Farm Friends | who hides where, who eats what, counting eggs and ducklings, big and small |
+| The Rainy Day | clothes for rain, puddles, helping someone who is sad, sharing, the rainbow |
+| Goodnight | the flower opens, a shared cake, lanterns, a bath, bed |
+
+Everything on a page that has a name can be tapped; food, apples and clothes can also be dragged. A page has a
+little task (the dots); when it is done the arrow glows, but the arrows always work. The book
+button opens a note for the storyteller: a line of story, four questions and something to do
+together, meant for about two minutes a page. The language button chooses the spoken names
+(TR+EN, TR, EN, none). The page you were on is kept in `localStorage` (`pamuk.*` keys).
+
+A page is data in `js/pages/chapter-N.js`: each actor has its picture, its place in landscape
+(`at`) and in portrait (`p`), and what a tap does. Names that Mahalle lacks are in `js/names.js`;
+after adding one run `games/pamuk/tools/record-names.sh` (macOS; it plays nothing).
+
+```sh
+node --test games/pamuk/test/*.test.js
 ```
 
 ## Preview locally
