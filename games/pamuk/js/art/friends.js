@@ -3,10 +3,22 @@
   'use strict';
   var p = P.pen;
 
-  /** A rabbit, sitting up. Options: mood, coat, inner (ears), hat, scarf, shirt, boots, apron, mud [0…3], hold. */
+  /** A sleeping cap with a bobble, for a head whose middle is at (150, 184). */
+  function cap() {
+    return p.path('M72 138 Q96 44 190 52 Q262 62 268 128 Q236 96 218 116 Q226 128 228 138 Q150 108 72 138z', p.down('#8d9bf0', '#5a66cc')) + p.circle(270, 134, 19, '#fff7ea') + p.line('M74 138 Q150 106 226 138', '#fff7ea', 17);
+  }
+
+  /** A bow, its knot at (x, y). */
+  function bow(x, y, k) {
+    return p.group('translate(' + x + ' ' + y + ') scale(' + k + ')', p.path('M-6 6 L-26 46 L-4 38 L4 12z M6 6 L30 42 L10 40 L-2 12z', p.down('#4aa1f0', '#2466c0')) +
+      p.path('M0 0 Q-48 -36 -54 0 Q-48 34 0 0z M0 0 Q48 -36 54 0 Q48 34 0 0z', p.down('#7cc4ff', '#2f7fdc')) + p.circle(0, 0, 11, p.ball('#9ad4ff', '#2f7fdc')));
+  }
+  P.picture('ribbon', 130, 100, function () { return bow(65, 42, 1.1); });
+
+  /** A rabbit, sitting up. Options: mood, coat, inner (ears), hat, cap, scarf, shirt, boots, apron. */
   function rabbit(o) {
     var coat = o.coat || ['#ffffff', '#e4e2f3'], fur = p.ball(coat[0], coat[1]), inner = o.inner || '#ffb7c8';
-    var mud = o.mud || [], s = p.shadow(150, 408, 92);
+    var s = p.shadow(150, 408, 92);
     function ear(side) {
       var tilt = o.mood === 'sad' || o.mood === 'asleep' ? 34 : 9;
       return p.group('rotate(' + side * tilt + ' ' + (150 + side * 34) + ' 120)',
@@ -38,9 +50,7 @@
     if (o.mood !== 'eat' && o.mood !== 'asleep' && o.mood !== 'sad') s += p.rect(143, 226, 14, 12, 4, '#ffffff', 'stroke="#e4e2f3" stroke-width="1.5"');
     if (o.hat) s += p.path('M66 132 q84 -40 168 0 q14 6 6 16 q-90 -28 -180 0 q-8 -10 6 -16z', p.down('#ffe08a', '#f3b63a')) +
       p.path('M94 126 q4 -66 56 -66 q52 0 56 66 q-56 -20 -112 0z', p.down('#fff0b8', '#ffd05c')) + p.line('M94 122 q56 -20 112 0', '#ff6b6b', 13);
-    [[104, 150], [196, 210], [150, 330], [212, 330]].forEach(function (at, i) {
-      if (mud.indexOf(i) >= 0) s += p.path('M' + (at[0] - 22) + ' ' + at[1] + ' q2 -20 20 -17 q22 -6 24 12 q10 16 -10 20 q-16 10 -26 0 q-14 -2 -8 -15z', p.ball('#a9744a', '#7b4f30'), 'opacity="0.92"');
-    });
+    if (o.cap) s += cap();
     return s;
   }
   P.picture('pamuk', 300, 420, rabbit);
@@ -54,7 +64,7 @@
       return p.group('rotate(' + side * (o.mood === 'asleep' ? 40 : 10) + ' ' + (150 + side * 34) + ' 120)',
         p.ellipse(150 + side * 38, 66, 25, 62, fur) + p.ellipse(150 + side * 38, 72, 12, 44, '#ffb7c8'));
     }).join('') + p.ellipse(150, 184, 94, 80, fur) + p.shine(112, 138, 26, 13, -28) + p.path('M139 199 q11 -8 22 0 q-3 13 -11 14 q-8 -1 -11 -14z', '#f77f95') +
-      p.face(150, 178, 42, 13, o.mood || 'happy', { drop: 3 });
+      p.face(150, 178, 42, 13, o.mood || 'happy', { drop: 3 }) + (o.cap ? cap() : '');
   });
 
   /** A small round animal sitting and facing us; the ears, marks and tail make it a cat, a dog, a cow… */
@@ -96,14 +106,6 @@
       nose: p.ellipse(130, 176, 6, 8, '#c86a7c') + p.ellipse(170, 176, 6, 8, '#c86a7c'),
       over: p.line('M112 222 q38 22 76 0', '#3aa0d8', 12) + p.path('M136 232 h28 l6 28 h-40z', p.down('#ffe28a', '#eaa52c')) + p.circle(150, 263, 6, '#a86f14') });
   });
-  P.picture('sheep', 300, 340, function (o) {
-    var wool = p.ball('#ffffff', '#d9dcec');
-    return p.shadow(150, 326, 88) + [-1, 1].map(function (d) { return p.rect(150 + d * 36 - 13, 276, 26, 48, 12, '#5d5166'); }).join('') +
-      p.ring(11, 150, 236, p.circle(150, 182, 34, wool)) + p.circle(150, 236, 62, wool) +
-      [-1, 1].map(function (d) { return p.ellipse(150 + d * 82, 128, 30, 15, '#75677f', 'transform="rotate(' + d * 24 + ' ' + (150 + d * 82) + ' 128)"'); }).join('') +
-      p.ellipse(150, 138, 64, 66, p.ball('#8a7b94', '#5d5166')) + [[108, 84], [150, 66], [192, 84], [128, 94], [172, 94]].map(function (c) { return p.circle(c[0], c[1], 27, wool); }).join('') +
-      p.circle(118, 138, 17, '#fff') + p.circle(182, 138, 17, '#fff') + p.face(150, 138, 32, 11, o.mood || 'happy', { drop: 3, cheeks: '#ffb0bd' });
-  });
   P.picture('mouse', 300, 340, function (o) {
     return critter({ fur: ['#c9cfe2', '#98a1be'], mood: o.mood, behind: p.line('M206 306 q66 14 70 -40 q0 -26 20 -22', '#f2a5b4', 9),
       ears: [-1, 1].map(function (d) { return p.circle(150 + d * 78, 74, 46, p.ball('#c9cfe2', '#98a1be')) + p.circle(150 + d * 78, 76, 29, '#ffc3cd'); }).join(''),
@@ -123,18 +125,19 @@
 
   function bird(o) {
     var b = p.ball(o.fur[0], o.fur[1]);
-    return p.shadow(120, 226, 62) + p.line('M100 200 v22 M136 200 v22 M88 224 h24 M126 224 h24', '#f08c1d', 7) + (o.tail || '') +
+    return (o.swims ? '' : p.shadow(120, 226, 62) + p.line('M100 200 v22 M136 200 v22 M88 224 h24 M126 224 h24', '#f08c1d', 7)) + (o.tail || '') +
       p.ellipse(118, 146, 84, 68, b) + p.ellipse(120, 166, 50, 38, o.belly || '#fff', 'opacity="0.6"') + p.circle(150, 84, 54, b) + (o.comb || '') +
       p.path('M190 78 l38 12 l-38 16 q-8 -14 0 -28z', p.down('#ffc04a', '#f08c1d')) + p.group('', p.path('M54 136 q46 -26 78 6 q-8 48 -50 44 q-30 -12 -28 -50z', o.wing), 'wing') + p.shine(130, 50, 16, 8, -24) +
       (o.asleep ? p.line('M150 80 q9 8 18 0', '#33263b', 5) : p.circle(160, 78, 11, '#33263b', 'class="eye"') + p.circle(164, 74, 4, '#fff')) + p.ellipse(148, 104, 12, 8, '#ff8fa3', 'opacity="0.6"') +
+      (o.swims ? p.path('M18 190 Q70 176 120 188 T222 188 Q206 226 120 226 Q34 226 18 190z', '#6bbbe9') + p.line('M18 190 Q70 176 120 188 T222 188', '#ffffff', 5, 'opacity="0.8"') : '') +
+      (o.bow ? bow(106, 128, 0.72) : '') +
       (o.sad ? p.path('M166 94 q10 14 0 20 q-10 -6 0 -20', '#6cc5f5') + p.line('M148 64 l18 -9', '#33263b', 5) : '');
   }
   P.picture('duck', 240, 236, function (o) {
-    return bird({ fur: ['#ffffff', '#dfe5f2'], belly: '#eef3ff', wing: p.down('#eef2fb', '#c3cde2'), asleep: o.mood === 'asleep', tail: p.path('M44 132 q-34 -10 -38 -36 q30 0 56 20z', '#e8edf7'),
-      comb: p.path('M100 128 q44 26 96 2 l2 14 q-50 24 -100 0z', '#5cb8ee') });
+    return bird({ fur: ['#ffffff', '#dfe5f2'], belly: '#eef3ff', wing: p.down('#eef2fb', '#c3cde2'), swims: o.swims, tail: p.path('M44 132 q-34 -10 -38 -36 q30 0 56 20z', '#e8edf7') });
   });
   P.picture('duckling', 240, 236, function (o) {
-    return bird({ fur: ['#ffe98a', '#fbc02d'], belly: '#fff6cc', wing: p.down('#ffdc62', '#f0ab1c'), sad: o.mood === 'sad', asleep: o.mood === 'asleep', tail: p.path('M44 132 q-22 -6 -28 -22 q24 -4 44 10z', '#fbc02d'),
+    return bird({ fur: ['#ffe98a', '#fbc02d'], belly: '#fff6cc', wing: p.down('#ffdc62', '#f0ab1c'), bow: o.ribbon, swims: o.swims, sad: o.mood === 'sad', tail: p.path('M44 132 q-22 -6 -28 -22 q24 -4 44 10z', '#fbc02d'),
       comb: p.line('M146 32 q-4 -18 10 -24 M156 32 q4 -14 18 -14', '#f0ab1c', 6) });
   });
   P.picture('hen', 240, 236, function () {
@@ -186,14 +189,6 @@
         p.circle(58, 60, 17, d, 'opacity="0.9"') + p.circle(74, 146, 11, d, 'opacity="0.9"'), side < 0 ? 'wing-left' : 'wing-right');
     }
     return wing(-1) + wing(1) + p.line('M116 58 q-10 -30 -26 -34 M124 58 q10 -30 26 -34', '#4b3355', 5) + p.ellipse(120, 112, 11, 52, '#4b3355') + p.circle(120, 62, 16, '#5d4168') + p.circle(114, 60, 3.5, '#fff') + p.circle(126, 60, 3.5, '#fff');
-  });
-  P.picture('caterpillar', 320, 160, function (o) {
-    var n = 3 + (o.fed || 0), s = p.shadow(160, 150, 40 + n * 18);
-    for (var i = n; i >= 1; i--) s += p.line('M' + (250 - i * 36) + ' 128 v18', '#e88b2e', 8) + p.circle(250 - i * 36, 108 - (i % 2) * 10, 32, p.ball(i % 2 ? '#c4ec76' : '#a0dc58', i % 2 ? '#7cbf3a' : '#5aa62c'));
-    return s + p.line('M236 52 q-6 -26 -20 -30 M262 52 q8 -26 22 -28', '#4d7a22', 6) + p.circle(216, 20, 7, '#ff6b6b') + p.circle(286, 22, 7, '#ff6b6b') + p.circle(250, 92, 46, p.ball('#d4f28c', '#7cbf3a')) + p.face(250, 88, 18, 8, o.mood || 'happy', { drop: 2.4 });
-  });
-  P.picture('cocoon', 120, 220, function () {
-    return p.line('M60 0 v34', '#7a5a3a', 7) + p.path('M60 24 C112 40 112 170 60 212 C8 170 8 40 60 24z', p.ball('#f1e2b4', '#bb9a5c')) + p.line('M24 80 q36 24 72 0 M18 118 q42 26 84 0 M28 156 q32 22 64 0', '#a5824a', 6, 'opacity="0.7"') + p.shine(42, 70, 9, 24, 12);
   });
   P.picture('worm', 220, 160, function () {
     return p.line('M24 136 q44 -70 84 -20 q36 40 66 -46', '#d9707f', 38) + p.line('M24 130 q44 -70 84 -20 q36 40 66 -46', '#ffa6ae', 28) + p.circle(176, 58, 28, p.ball('#ffc0c4', '#ec8593')) + p.face(178, 54, 11, 6, 'happy', { drop: 2 });

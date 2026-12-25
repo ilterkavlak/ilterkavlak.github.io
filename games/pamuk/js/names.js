@@ -1,30 +1,25 @@
-// What the narrator can say, in Turkish and English. Names Mahalle already has are read and played from there; the
-// others are recorded by tools/record-names.sh into sounds/tr|en/<key>.m4a.
+// What a tap can be heard to say: the thing's real sound, where it has one, and its name in Turkish or English. Names
+// Mahalle already has are read and played from there; the others are recorded by tools/record-names.sh into
+// sounds/tr|en/<key>.m4a. The real sounds are in sounds/real/<key>.m4a; sounds/credits.html says whose they are.
 (function (P) {
   'use strict';
 
   var words = {
     pamuk: ['Pamuk!', 'Pamuk!'], mama: ['Anne!', 'Mummy!'], teddy: ['Oyuncak ayı!', 'Teddy bear!'], clock: ['Saat!', 'Clock!'], lamp: ['Lamba!', 'Lamp!'],
-    blocks: ['Küpler!', 'Blocks!'], picture: ['Resim!', 'Picture!'], bed: ['Yatak!', 'Bed!'], table: ['Masa!', 'Table!'], rug: ['Piknik örtüsü!', 'Picnic rug!'], nest: ['Yuva!', 'Nest!'],
-    sink: ['Su!', 'Water!'], soap: ['Sabun!', 'Soap!'], bubble: ['Baloncuk!', 'Bubble!'], toothbrush: ['Diş fırçası!', 'Toothbrush!'], towel: ['Havlu!', 'Towel!'],
-    mirror: ['Ayna!', 'Mirror!'], rubberDuck: ['Lastik ördek!', 'Rubber duck!'], mud: ['Çamur!', 'Mud!'],
-    wardrobe: ['Dolap!', 'Wardrobe!'], hat: ['Sarı şapka!', 'Yellow hat!'], scarf: ['Turuncu atkı!', 'Orange scarf!'], shirt: ['Mavi kazak!', 'Blue jumper!'], boots: ['Kırmızı çizmeler!', 'Red boots!'],
-    apple: ['Elma!', 'Apple!'], banana: ['Muz!', 'Banana!'], carrot: ['Havuç!', 'Carrot!'], milk: ['Süt!', 'Milk!'], strawberry: ['Çilek!', 'Strawberry!'],
-    gift: ['Hediye!', 'A present!'], seed: ['Tohum!', 'Seed!'], snail: ['Salyangoz!', 'Snail!'], bird: ['Kuş!', 'Bird!'],
-    shovel: ['Kürek!', 'Shovel!'], hole: ['Kaz, kaz, kaz!', 'Dig, dig, dig!'], wateringCan: ['Sulama kabı!', 'Watering can!'], worm: ['Solucan!', 'Worm!'], ladybug: ['Uğur böceği!', 'Ladybird!'],
-    mole: ['Köstebek!', 'Mole!'], roots: ['Kökler!', 'Roots!'], stone: ['Taş!', 'Stone!'], sprout: ['Filiz!', 'Sprout!'], sunflower: ['Ayçiçeği!', 'Sunflower!'], bush: ['Çalı!', 'Bush!'],
-    red: ['Kırmızı!', 'Red!'], yellow: ['Sarı!', 'Yellow!'], blue: ['Mavi!', 'Blue!'], purple: ['Mor!', 'Purple!'], orange: ['Turuncu!', 'Orange!'], green: ['Yeşil!', 'Green!'],
-    caterpillar: ['Tırtıl!', 'Caterpillar!'], leaf: ['Yaprak!', 'Leaf!'], cocoon: ['Koza!', 'Cocoon!'],
-    barn: ['Ahır!', 'Barn!'], hay: ['Saman!', 'Hay!'], grain: ['Yem!', 'Grain!'], bone: ['Kemik!', 'Bone!'], peekaboo: ['Ce-ee!', 'Peekaboo!'],
-    egg: ['Yumurta!', 'Egg!'], chick: ['Civciv!', 'Chick!'], duckling: ['Ördek yavrusu!', 'Duckling!'], lilypad: ['Nilüfer!', 'Lily pad!'], reeds: ['Sazlar!', 'Reeds!'],
-    basket: ['Sepet!', 'Basket!'], bigApple: ['Büyük elma!', 'Big apple!'], smallApple: ['Küçük elma!', 'Small apple!'], fence: ['Çit!', 'Fence!'],
-    darkCloud: ['Yağmur bulutu!', 'Rain cloud!'], wind: ['Rüzgâr!', 'Wind!'], umbrella: ['Şemsiye!', 'Umbrella!'], puddle: ['Şap şup!', 'Splish splash!'],
-    mushroom: ['Mantar!', 'Mushroom!'], log: ['Kütük!', 'Log!'], sad: ['Üzgün.', 'Sad.'], happy: ['Mutlu!', 'Happy!'], mouse: ['Fare!', 'Mouse!'], hedgehog: ['Kirpi!', 'Hedgehog!'],
-    cake: ['Pasta!', 'Cake!'], thanks: ['Teşekkürler!', 'Thank you!'], owl: ['Baykuş!', 'Owl!'], lantern: ['Fener!', 'Lantern!'], firefly: ['Ateş böceği!', 'Firefly!'],
-    tub: ['Küvet!', 'Bathtub!'], toyBoat: ['Oyuncak gemi!', 'Toy boat!'], foam: ['Köpük!', 'Foam!'], blanket: ['Battaniye!', 'Blanket!'], sleep: ['İyi uykular!', 'Sleep tight!'],
-    n1: ['Bir!', 'One!'], n2: ['İki!', 'Two!'], n3: ['Üç!', 'Three!'], n4: ['Dört!', 'Four!'], n5: ['Beş!', 'Five!'], n6: ['Altı!', 'Six!'],
-    hug: ['Kocaman kucak!', 'A big hug!'], goodMorning: ['Günaydın!', 'Good morning!']
+    picture: ['Resim!', 'Picture!'], bed: ['Yatak!', 'Bed!'], blanket: ['Battaniye!', 'Blanket!'], rug: ['Örtü!', 'Rug!'], nest: ['Yuva!', 'Nest!'],
+    hat: ['Şapka!', 'Hat!'], boots: ['Çizmeler!', 'Boots!'], gift: ['Kutu!', 'Box!'], seed: ['Tohum!', 'Seed!'], sprout: ['Bitki!', 'Plant!'], sunflower: ['Ayçiçeği!', 'Sunflower!'],
+    shovel: ['Kürek!', 'Shovel!'], hole: ['Çukur!', 'Hole!'], soil: ['Toprak!', 'Soil!'], wateringCan: ['Sulama kabı!', 'Watering can!'], fence: ['Çit!', 'Fence!'],
+    worm: ['Solucan!', 'Worm!'], ladybug: ['Uğur böceği!', 'Ladybird!'], mole: ['Köstebek!', 'Mole!'], snail: ['Salyangoz!', 'Snail!'], bird: ['Kuş!', 'Bird!'],
+    mouse: ['Fare!', 'Mouse!'], hedgehog: ['Kirpi!', 'Hedgehog!'], owl: ['Baykuş!', 'Owl!'], egg: ['Yumurta!', 'Egg!'], chick: ['Civciv!', 'Chick!'], duckling: ['Yavru ördek!', 'Duckling!'],
+    barn: ['Ahır!', 'Barn!'], hay: ['Saman!', 'Hay!'], grain: ['Yem!', 'Grain!'], bush: ['Çalı!', 'Bush!'], reeds: ['Sazlar!', 'Reeds!'], ribbon: ['Kurdele!', 'Ribbon!'],
+    darkCloud: ['Yağmur bulutu!', 'Rain cloud!'], puddle: ['Su birikintisi!', 'Puddle!'], mushroom: ['Mantar!', 'Mushroom!'], carrot: ['Havuç!', 'Carrot!'], lantern: ['Fener!', 'Lantern!'],
+    tub: ['Küvet!', 'Bathtub!'], foam: ['Köpük!', 'Foam!'], bubble: ['Baloncuk!', 'Bubble!'], towel: ['Havlu!', 'Towel!'], mirror: ['Ayna!', 'Mirror!'], rubberDuck: ['Lastik ördek!', 'Rubber duck!'],
+    red: ['Kırmızı!', 'Red!'], orange: ['Turuncu!', 'Orange!'], yellow: ['Sarı!', 'Yellow!'], green: ['Yeşil!', 'Green!'], blue: ['Mavi!', 'Blue!'], purple: ['Mor!', 'Purple!'],
+    n1: ['Bir!', 'One!'], n2: ['İki!', 'Two!'], n3: ['Üç!', 'Three!'], n4: ['Dört!', 'Four!']
   };
+
+  /** Only what makes a sound in real life has one: name → recording. */
+  var sounds = { cow: 'cow', dog: 'dog', cat: 'cat', hen: 'hen', duck: 'duck', frog: 'frog', owl: 'owl', bee: 'bee', bird: 'bird', wateringCan: 'pour' };
 
   /** `{ key, tr, en, base }`: what is said, and the folder its clips are in. */
   function nameOf(id) {
@@ -34,6 +29,10 @@
   }
 
   P.words = words;
+  P.sounds = sounds;
   P.nameOf = nameOf;
-  P.label = function (id) { return nameOf(id).en.replace(/[!.]/g, ''); };
+  P.soundOf = function (actor) { return sounds[actor.name] || null; };
+  /** The language of the text and the names: 'tr' or 'en'. */
+  P.language = 'en';
+  P.label = function (id) { return nameOf(id)[P.language].replace(/!/g, ''); };
 })(globalThis.P = globalThis.P || {});

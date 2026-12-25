@@ -1,178 +1,167 @@
-// The Little Seed: digging, roots, water and sun, colours, and a caterpillar that changes too.
+// Where Is Duckling?: the littlest duckling is lost, and Pamuk asks everybody until she is found.
 (function (P) {
   'use strict';
+  var a = P.actor, dressed = { shirt: true, hat: true };
 
   P.chapter({
-    title: { en: 'The Little Seed', tr: 'Minik Tohum' }, cover: ['seed', {}], colour: '#7cc65c',
+    title: { en: 'Where Is Duckling?', tr: 'Yavru Ördek Nerede?' }, about: { en: 'Looking for someone, and helping', tr: 'Aramak ve yardım etmek' }, cover: ['duckling', { ribbon: true }], colour: '#f0705c',
     pages: [
       {
-        place: 'garden', goal: 4,
-        note: {
-          en: ['Dig, dig, dig!', 'The seed needs a home in the soil. Tap the ground three times to dig, then drop the seed in the hole.',
-            'What do we dig with?', 'Is the hole deep now? Deeper?', 'Who lives in the soil? Look for the worm!', 'What is in the wheelbarrow?', 'Dig in the air with your hands: dig, dig, dig!'],
-          tr: ['Kaz, kaz, kaz!', 'Tohumun toprakta bir evi olmalı. Üç kere toprağa dokunup kazın, sonra tohumu çukura bırakın.',
-            'Neyle kazarız?', 'Çukur derin oldu mu? Daha derin?', 'Toprakta kim yaşar? Solucanı bul!', 'El arabasında ne var?', 'Ellerinizle havada kazın: kaz, kaz, kaz!']
-        },
-        actors: [
-          { id: 'sun', pic: 'sun', at: [12, 30, 220], p: [18, 18, 260], idle: 'sway', sound: 'sunrise', move: 'spin' },
-          { id: 'cloud', pic: 'cloud', at: [62, 24, 250], p: [66, 16, 300], idle: 'float', sound: 'bloop', move: 'nod', bits: 'raindrop' },
-          { id: 'fence', pic: 'fence', at: [80, 58, 480], p: [64, 47, 560], sound: 'clunk', move: 'shake' },
-          { id: 'bush', pic: 'bush', at: [14, 66, 260], p: [16, 50, 300], with: { berries: true }, sound: 'chirp', move: 'wiggle', bits: 'leaf' },
-          { id: 'pamuk', pic: 'pamuk', at: [29, 86, 330], p: [24, 81, 410], with: { shirt: true, hat: true }, sound: 'giggle', move: 'jump' },
-          { id: 'hole', pic: 'hole', at: [53, 94, 330], p: [52, 91, 430], sound: 'crunch', move: 'nod', tap: function (s, me, n) {
-            if (n > 3) return;
-            me.set({ depth: n });
-            me.burst('stone', 5, { size: 30 });
-            s.get('shovel').act('shake');
-            s.step('dig' + n);
-            if (n === 3) { s.get('seed').show('jump'); s.play('up'); }
+        place: 'pond', title: { en: 'Four little ducklings', tr: 'Dört ördek yavrusu' },
+        tale: [
+          { en: 'While the plant grows, Pamuk goes to the pond.', tr: 'Bitki büyürken Pamuk gölete gidiyor.' },
+          { tap: ['duckling1', 'duckling2', 'duckling3', 'little'], words: P.numbers, en: 'One, two, three… and four! The littlest duckling has a blue ribbon.', tr: 'Bir, iki, üç… ve dört! En küçük yavrunun mavi bir kurdelesi var.' },
+          { tap: 'butterfly', needs: true, takes: 2600, en: 'Oh, a butterfly! The littlest duckling runs after it… and is gone.', tr: 'Aa, bir kelebek! En küçük yavru peşinden koşuyor… ve kayboluyor.', does: function (s, me) {
+            me.moveTo([112, 30, 150], [118, 24, 190], 2600);
+            s.get('little').moveTo([112, 82, 130], [120, 94, 170], 2600, function () { me.hide(); s.get('little').hide(); });
           } },
-          { id: 'shovel', pic: 'shovel', at: [42, 86, 120], p: [52, 79, 150], sound: 'clunk', move: 'jump', name: 'shovel' },
-          { id: 'seed', pic: 'seed', at: [64, 72, 100], p: [70, 82, 130], hidden: true, idle: 'float', give: 'hole', sound: 'pop', given: function (s) { s.get('hole').burst('heart', 5); } },
-          { id: 'wheelbarrow', pic: 'wheelbarrow', at: [79, 86, 330], p: [80, 67, 360], sound: 'engine', move: 'shake' },
-          { id: 'worm', pic: 'worm', at: [73, 98, 150], p: [84, 99, 200], sound: 'boing', move: 'wiggle' },
-          { id: 'ladybug', pic: 'ladybug', at: [92, 96, 110], p: [16, 95, 150], sound: 'twinkle', move: 'jump' },
-          { id: 'bird', pic: 'bluebird', at: [80, 34, 130], p: [46, 34, 150], sound: 'tweet', move: 'fly' }
+          { tap: 'duck', needs: true, en: '“Quack! Where is my baby?” “I will find her!” says Pamuk.', tr: '“Vak! Yavrum nerede?” “Onu ben bulurum!” diyor Pamuk.', does: function (s) { s.get('pamuk').act('jump'); } }
         ],
-        finish: P.cheer
-      },
-      {
-        place: 'underground', goal: 3,
-        note: {
-          en: ['Under the ground', 'Shh… we are under the ground. It is dark and cosy. Tap the seed three times: little roots grow down to drink water.',
-            'Do roots grow up or down?', 'Who is digging with big pink hands?', 'Is it light or dark down here?', 'Count the stones!', 'Curl up very small like a seed, then slowly stretch out your roots.'],
-          tr: ['Toprağın altında', 'Şşş… toprağın altındayız. Karanlık ve sıcacık. Tohuma üç kere dokunun: minik kökler su içmek için aşağı uzanır.',
-            'Kökler yukarı mı büyür, aşağı mı?', 'Kocaman pembe elleriyle kim kazıyor?', 'Burası aydınlık mı, karanlık mı?', 'Taşları sayalım!', 'Tohum gibi küçücük kıvrılın, sonra yavaşça köklerinizi uzatın.']
+        ask: {
+          en: ['Which duckling has a blue ribbon?', 'Where did she go?', 'Walk like ducks around the room. Quack, quack!'],
+          tr: ['Hangi yavrunun mavi kurdelesi var?', 'O nereye gitti?', 'Odada ördek gibi yürüyün. Vak vak!']
         },
         actors: [
-          { id: 'sun', pic: 'sun', at: [88, 24, 170], p: [82, 15, 220], idle: 'sway', sound: 'sunrise', move: 'spin' },
-          { id: 'pamuk', pic: 'pamuk', at: [18, 27, 170], p: [22, 26.5, 230], with: { shirt: true, hat: true }, sound: 'giggle', move: 'jump' },
-          { id: 'seed', pic: 'roots', on: 'sprout', at: [50, 72, 400], p: [50, 65, 560], with: { grown: 0 }, pad: 12, sound: 'up', move: 'grow', tap: function (s, me, n) {
-            if (n > 3) return;
-            me.set({ grown: n });
-            s.step('root' + n);
-            if (n > 1) s.then('roots');
-            if (n === 3) s.get('sprout').show('grow');
+          a('sun', [12, 26, 180], [18, 15, 230], { idle: 'sway', move: 'spin' }),
+          a('pamuk', [24, 53, 250], [26, 50, 330], { with: dressed, move: 'jump' }),
+          a('duck', [53, 70, 270], [58, 66, 360], { z: 71, with: { swims: true }, idle: 'bob', move: 'jump' }),
+          duckling(1, [33, 84, 145], [20, 77, 200]), duckling(2, [48, 90, 145], [42, 83, 200]), duckling(3, [63, 87, 145], [65, 80, 200]),
+          a('little', [80, 88, 125], [83, 91, 175], { pic: 'duckling', name: 'duckling', z: 89, with: { ribbon: true, swims: true }, idle: 'bob', move: 'jump' }),
+          a('butterfly', [82, 48, 150], [78, 34, 200], { idle: 'float', move: 'fly' }),
+          a('reeds', [7, 70, 160], [92, 61, 170], { move: 'wiggle' })
+        ]
+      },
+      {
+        place: 'farm', title: { en: 'Knock, knock!', tr: 'Tık tık!' },
+        tale: [
+          { tap: 'barn', sound: 'knock', en: 'Knock, knock! “Duckling, Duckling, where are you?”', tr: 'Tık tık! “Yavru ördek, yavru ördek, neredesin?”', does: function (s, me) {
+            me.set({ open: true });
+            s.get('cow').show('jump');
           } },
-          { id: 'sprout', pic: 'plant', at: [50, 28, 170], p: [50, 27, 230], hidden: true, with: { stage: 1 }, pad: 88, sound: 'twinkle', move: 'wiggle', bits: 'star' },
-          { id: 'mole', pic: 'mole', at: [18, 72, 270], p: [22, 78, 330], with: { hat: true }, sound: 'giggle', move: 'wiggle', bits: 'stone' },
-          { id: 'worm', pic: 'worm', at: [78, 58, 210], p: [80, 46, 250], sound: 'boing', move: 'wiggle' },
-          { id: 'worm2', pic: 'worm', name: 'worm', flip: true, at: [30, 95, 170], p: [18, 50, 200], sound: 'boing', move: 'wiggle' },
-          { id: 'ladybug', pic: 'ladybug', at: [66, 27, 90], p: [68, 26, 120], sound: 'twinkle', move: 'jump' },
-          stone('stone1', [70, 90, 150], [78, 80, 190]), stone('stone2', [85, 82, 110], [50, 88, 140]), stone('stone3', [8, 92, 130], [22, 92, 170]),
-          { id: 'snail', pic: 'snail', at: [92, 97, 150], p: [80, 95, 200], sound: 'bloop', move: 'nod' }
+          { tap: 'cow', needs: true, en: '“Moo!” It is not Duckling. It is Cow! She is very big.', tr: '“Möö!” Bu yavru ördek değil. Bu inek! Kocaman.' },
+          { tap: 'hay', needs: true, sound: 'crunch', en: '“I didn’t see her,” says Cow. “I was eating my hay.” Munch, munch!', tr: '“Onu görmedim,” diyor inek. “Saman yiyordum.” Hart hurt!', does: function (s) { eats(s, 'cow'); } }
         ],
-        finish: P.cheer
-      },
-      {
-        place: 'garden', goal: 6,
-        note: {
-          en: ['Water and sun', 'A plant drinks water and loves the sun. Tap the watering can, the cloud and the sun, two times each. Watch it grow, and grow!',
-            'What does the plant drink? What do you drink?', 'First tiny, then taller… is it taller than the snail?', 'How many leaves can you see?', 'What does the sun give us?', 'Grow together: crouch down small, then up on your tiptoes!'],
-          tr: ['Su ve güneş', 'Bitki su içer, güneşi sever. Sulama kabına, buluta ve güneşe ikişer kere dokunun. Bakın, büyüyor, büyüyor!',
-            'Bitki ne içer? Sen ne içersin?', 'Önce minicik, sonra uzun… Salyangozdan uzun mu?', 'Kaç yaprak görüyorsun?', 'Güneş bize ne verir?', 'Birlikte büyüyün: küçücük çömelin, sonra parmak uçlarınıza kalkın!']
+        ask: {
+          en: ['What does Cow say?', 'Is Cow bigger than Duckling?', 'Call together: “Duckling, Duckling, where are you?”'],
+          tr: ['İnek nasıl ses çıkarır?', 'İnek yavru ördekten büyük mü?', 'Birlikte seslenin: “Yavru ördek, yavru ördek, neredesin?”']
         },
         actors: [
-          { id: 'sun', pic: 'sun', at: [14, 32, 240], p: [20, 18, 280], idle: 'sway', sound: 'sunrise', move: 'spin', tap: function (s) { help(s, 'sun', 'star'); } },
-          { id: 'cloud', pic: 'cloud', at: [73, 26, 290], p: [70, 17, 340], with: { dark: true }, idle: 'float', sound: 'rain', move: 'shake', tap: function (s, me) { me.burst('raindrop', 9, { fall: true }); help(s, 'cloud', 'raindrop'); } },
-          { id: 'wateringCan', pic: 'wateringCan', at: [66, 92, 260], p: [74, 70, 330], sound: 'spray', move: 'wiggle', tap: function (s) { help(s, 'can', 'raindrop'); } },
-          { id: 'plant', pic: 'plant', name: 'sprout', at: [48, 93, 300], p: [48, 84, 430], with: { stage: 1 }, pad: 88, sound: 'twinkle', move: 'wiggle', bits: 'heart' },
-          { id: 'pamuk', pic: 'pamuk', at: [26, 92, 330], p: [20, 78, 370], with: { shirt: true, hat: true }, sound: 'giggle', move: 'jump' },
-          { id: 'fence', pic: 'fence', at: [86, 58, 400], p: [80, 47, 400], sound: 'clunk', move: 'shake' },
-          { id: 'snail', pic: 'snail', at: [84, 96, 170], p: [78, 92, 220], sound: 'bloop', move: 'nod' },
-          { id: 'bee', pic: 'bee', at: [36, 34, 120], p: [46, 32, 150], idle: 'float', sound: 'burner', move: 'fly' },
-          { id: 'ladybug', pic: 'ladybug', at: [8, 95, 110], p: [16, 94, 150], sound: 'twinkle', move: 'jump' }
-        ],
-        finish: P.cheer
+          a('sun', [90, 28, 200], [84, 15, 240], { idle: 'sway', move: 'spin' }),
+          a('barn', [35, 82, 760], [42, 58, 860], { z: 40, move: 'nod', badge: 45 }),
+          a('cow', [35, 84, 330], [42, 60, 380], { on: 'barn', z: 41, hidden: true }),
+          a('hay', [69, 95, 230], [22, 88, 330], { give: 'cow', z: 97 }),
+          a('pamuk', [84, 92, 360], [74, 89, 430], { with: dressed, move: 'jump' }),
+          a('bird', [66, 30, 130], [88, 29, 130], { pic: 'bluebird', move: 'fly' })
+        ]
       },
       {
-        place: 'meadow', goal: 5,
-        note: {
-          en: ['Five colours', 'The little plant has friends: five sleepy flowers. Tap each bud and say its colour as it opens.',
-            'Which flower is red, like an apple?', 'Which is blue, like the sky?', 'Can you find something yellow in the room?', 'What do flowers smell like? Sniff, sniff!', 'Make a fist, then open your fingers slowly: your hand is a flower.'],
-          tr: ['Beş renk', 'Minik bitkinin arkadaşları var: uykulu beş çiçek. Her tomurcuğa dokunun ve açılırken rengini söyleyin.',
-            'Hangi çiçek elma gibi kırmızı?', 'Hangisi gökyüzü gibi mavi?', 'Odada sarı bir şey bulabilir misin?', 'Çiçekler nasıl kokar? Hımmm!', 'Yumruk yapın, sonra parmaklarınızı yavaşça açın: eliniz bir çiçek.']
-        },
-        actors: [
-          { id: 'sun', pic: 'sun', at: [90, 28, 210], p: [82, 16, 250], idle: 'sway', sound: 'sunrise', move: 'spin' },
-          { id: 'cloud', pic: 'cloud', at: [20, 26, 260], p: [26, 15, 300], idle: 'float', sound: 'bloop', move: 'nod' },
-          bloom('red', [15, 78, 200], [18, 57, 260]), bloom('yellow', [31, 88, 200], [50, 60, 260]), bloom('blue', [47, 78, 200], [82, 58, 260]), bloom('purple', [62, 88, 200], [20, 82, 260]), bloom('orange', [76, 78, 200], [50, 86, 260]),
-          { id: 'pamuk', pic: 'pamuk', at: [90, 95, 270], p: [82, 90, 340], with: { shirt: true, hat: true }, sound: 'giggle', move: 'jump' },
-          { id: 'bee', pic: 'bee', at: [40, 34, 130], p: [30, 26, 160], idle: 'float', sound: 'burner', move: 'fly' },
-          { id: 'butterfly', pic: 'butterfly', at: [66, 34, 140], p: [66, 27, 160], idle: 'float', sound: 'twinkle', move: 'fly' },
-          { id: 'ladybug', pic: 'ladybug', at: [6, 96, 110], p: [16, 95, 150], sound: 'twinkle', move: 'jump' },
-          P.still('grass', [22, 98, 130], [35, 93, 130]), P.still('grass', [54, 99, 140], [62, 98, 150])
-        ],
-        finish: function (s) { s.get('bee').act('fly'); s.get('butterfly').act('fly'); }
-      },
-      {
-        place: 'garden', goal: 5,
-        note: {
-          en: ['The hungry caterpillar friend', 'A little green caterpillar is hungry. Give it three leaves. It gets longer, goes to sleep in its cocoon… tap the cocoon, and what comes out?',
-            'Is the caterpillar long or short now?', 'What does it eat? Munch, munch!', 'What colour is the butterfly?', 'What was it before?', 'Be a caterpillar on the floor, then a butterfly with big wings.'],
-          tr: ['Acıkmış tırtıl', 'Küçük yeşil tırtıl çok aç. Ona üç yaprak verin. Uzar, kozasında uykuya dalar… Kozaya dokunun, içinden ne çıkacak?',
-            'Tırtıl şimdi uzun mu, kısa mı?', 'Ne yiyor? Hart hurt!', 'Kelebek ne renk?', 'Daha önce neydi?', 'Yerde tırtıl olun, sonra kocaman kanatlı bir kelebek.']
-        },
-        actors: [
-          { id: 'tree', pic: 'tree', at: [80, 84, 480], p: [70, 58, 600], sound: 'chirp', move: 'wiggle', bits: 'leaf' },
-          { id: 'cocoon', pic: 'cocoon', on: 'tree', at: [66, 62, 110], p: [44, 49, 160], z: 90, hidden: true, idle: 'sway', sound: 'heartbeat', move: 'shake', tap: function (s, me) {
-            me.burst('star', 9);
-            me.hide();
-            s.step('butterfly');
-            s.get('butterfly').show('pop');
-            s.play('magic');
-            s.then('butterfly');
+        place: 'farm', title: { en: 'Who is in the bush?', tr: 'Çalıda kim var?' },
+        tale: [
+          { tap: 'bush', takes: 700, en: 'The bush is shaking! “Duckling, Duckling, where are you?”', tr: 'Çalı kıpır kıpır! “Yavru ördek, yavru ördek, neredesin?”', move: 'shake', does: function (s) {
+            var dog = s.get('dog');
+            dog.spec.z = 96;
+            dog.show('jump').moveTo([46, 92, 300], [44, 80, 380], 700);
           } },
-          { id: 'butterfly', pic: 'butterfly', on: 'tree', at: [58, 48, 230], p: [44, 44, 330], z: 91, hidden: true, idle: 'float', sound: 'twinkle', move: 'fly', bits: 'star' },
-          { id: 'caterpillar', pic: 'caterpillar', at: [46, 95, 340], p: [44, 84, 480], with: { fed: 0 }, sound: 'boing', move: 'nod' },
-          leaf('leaf1', [36, 60, 110], [16, 63, 150]), leaf('leaf2', [47, 56, 110], [40, 64, 150]), leaf('leaf3', [57, 68, 110], [62, 66, 150]),
-          { id: 'pamuk', pic: 'pamuk', at: [16, 90, 320], p: [82, 90, 330], with: { shirt: true, hat: true }, sound: 'giggle', move: 'jump' },
-          { id: 'sun', pic: 'sun', at: [12, 28, 200], p: [18, 17, 250], idle: 'sway', sound: 'sunrise', move: 'spin' },
-          { id: 'plant', pic: 'plant', name: 'sprout', at: [30, 84, 190], p: [14, 86, 220], with: { stage: 3 }, pad: 88, sound: 'twinkle', move: 'wiggle' },
-          { id: 'snail', pic: 'snail', at: [72, 98, 150], p: [30, 95, 180], sound: 'bloop', move: 'nod' },
-          { id: 'bird', pic: 'bluebird', at: [42, 32, 130], p: [44, 20, 150], sound: 'tweet', move: 'fly' }
+          { tap: 'dog', needs: true, takes: 700, en: '“Woof!” It is not Duckling. It is Dog, with a waggy tail.', tr: '“Hav hav!” Bu yavru ördek değil. Bu köpek, kuyruğunu sallıyor.', does: function (s) { s.after(700, function () { s.get('ribbon').show('pop'); }); } },
+          { tap: 'ribbon', needs: true, en: 'Sniff, sniff… Dog finds a blue ribbon. It is Duckling’s! Pamuk takes it along.', tr: 'Kokluyor, kokluyor… Köpek mavi bir kurdele buluyor. Yavru ördeğin kurdelesi bu! Pamuk onu yanına alıyor.', does: function (s) { s.get('pamuk').act('jump'); } }
         ],
-        finish: P.cheer
+        ask: {
+          en: ['What did Dog find? What colour is it?', 'Whose ribbon is it?', 'Sniff like Dog. What can you smell?'],
+          tr: ['Köpek ne buldu? Ne renk?', 'Bu kurdele kimin?', 'Köpek gibi koklayın. Ne kokusu alıyorsunuz?']
+        },
+        actors: [
+          a('sun', [10, 28, 200], [18, 15, 240], { idle: 'sway', move: 'spin' }),
+          a('tree', [89, 74, 360], [82, 50, 420], { move: 'wiggle' }),
+          a('fence', [20, 60, 440], [30, 46, 520], { move: 'shake' }),
+          a('dog', [40, 78, 260], [40, 64, 330], { z: 70, hidden: true, move: 'wiggle' }),
+          a('bush', [38, 88, 520], [40, 73, 640], { z: 85, with: { berries: true }, move: 'wiggle', idle: 'sway' }),
+          a('ribbon', [61, 95, 120], [66, 92, 170], { hidden: true, z: 98, give: 'pamuk' }),
+          a('pamuk', [78, 94, 370], [80, 80, 400], { with: dressed, move: 'jump' })
+        ]
+      },
+      {
+        place: 'farm', title: { en: 'Crack, crack!', tr: 'Çıt çıt!' },
+        tale: [
+          { tap: 'hen', en: '“Cluck, cluck!” says Hen. “Shh! My babies are waking up.”', tr: '“Gıt gıt!” diyor tavuk. “Şşş! Bebeklerim uyanıyor.”' },
+          { tap: ['egg1', 'egg2', 'egg3'], en: 'Crack… crack… crack! Who is inside?', tr: 'Çıt… çıt… çıt! İçinde kim var?', words: ['chick', 'chick', 'chick'], does: function (s, me) { me.become('chick').rename('chick').act('jump'); } },
+          { en: 'Three yellow chicks! Cheep, cheep, cheep! But wait… who is peeping over there, in the reeds?', tr: 'Üç sarı civciv! Cik, cik, cik! Dur… Sazların arasından bir ses daha geliyor!' }
+        ],
+        ask: {
+          en: ['What came out of the eggs?', 'Who is the chicks’ mummy?', 'Be an egg: curl up… and crack! Out you come.'],
+          tr: ['Yumurtalardan ne çıktı?', 'Civcivlerin annesi kim?', 'Yumurta olun: kıvrılın… ve çıt! Dışarı çıkın.']
+        },
+        actors: [
+          a('sun', [90, 28, 200], [84, 15, 240], { idle: 'sway', move: 'spin' }),
+          a('nest', [40, 90, 820], [50, 70, 940], { move: 'nod' }),
+          a('hen', [40, 62, 320], [50, 50, 440], { on: 'nest', move: 'jump' }),
+          egg(1, [25, 83, 165], [24, 66.5, 200], '#fffaf0', '#eed9bd'), egg(2, [40, 87, 165], [50, 69, 200], '#dff3ff', '#a9d4ee'), egg(3, [55, 83, 165], [76, 66.5, 200], '#ffe3ea', '#f0b0c0'),
+          a('pamuk', [83, 93, 370], [76, 98, 360], { with: dressed, move: 'jump' }),
+          a('grain', [68, 97, 150], [26, 91, 220], { move: 'shake' })
+        ]
+      },
+      {
+        place: 'pond', title: { en: 'In the tall reeds', tr: 'Sazların arasında' },
+        tale: [
+          { tap: 'frog', free: true, en: '“Ribbit! Listen,” says Frog. “Somebody is crying.”', tr: '“Vrak! Dinle,” diyor kurbağa. “Biri ağlıyor.”' },
+          { tap: ['reeds', 'reeds2'], any: true, takes: 1000, en: 'Softly, softly, push the reeds apart…', tr: 'Yavaşça, yavaşça sazları arala…', does: function (s) {
+            s.get('reeds').moveTo([48, 80, 300], [38, 74, 340], 1000);
+            s.get('reeds2').moveTo([88, 80, 300], [92, 74, 340], 1000);
+            s.get('duckling').show('grow');
+          } },
+          { tap: 'duckling', needs: true, en: '“Peep, peep!” It is Duckling! She is sad. She wants her mummy.', tr: '“Cik cik!” İşte yavru ördek! Çok üzgün. Annesini istiyor.', move: 'shake' },
+          { tap: 'pamuk', needs: true, en: '“I am here,” says Pamuk, and ties the blue ribbon back on Duckling. “Let’s find your mummy.”', tr: '“Ben buradayım,” diyor Pamuk. Mavi kurdeleyi yavru ördeğe yeniden bağlıyor. “Haydi, annene gidelim.”', does: function (s) {
+            s.get('duckling').set({ mood: 'happy', ribbon: true }).act('jump').burst('heart', 3);
+          } }
+        ],
+        ask: {
+          en: ['How does Duckling feel? How can you tell?', 'What helps you when you are sad?', 'Give each other a soft, slow hug.'],
+          tr: ['Yavru ördek nasıl hissediyor? Nereden anladın?', 'Üzgün olunca sana ne iyi gelir?', 'Birbirinize yumuşacık, yavaşça sarılın.']
+        },
+        actors: [
+          a('sun', [90, 26, 180], [84, 15, 230], { idle: 'sway', move: 'spin' }),
+          a('frog', [36, 95, 210], [24, 93, 270], { z: 96, move: 'jump' }),
+          a('lilypad', [36, 98, 270], [24, 95, 330], { z: 95, still: true }),
+          a('duckling', [68, 80, 250], [65, 73, 300], { z: 70, hidden: true, with: { mood: 'sad', swims: true }, idle: 'bob' }),
+          a('reeds', [60, 82, 330], [48, 76, 400], { z: 84, idle: 'sway', move: 'wiggle' }),
+          a('reeds2', [76, 82, 330], [74, 76, 400], { pic: 'reeds', name: 'reeds', z: 83, flip: true, idle: 'sway', move: 'wiggle' }),
+          a('pamuk', [16, 54, 290], [15, 52, 330], { with: dressed, move: 'jump' }),
+          a('fish', [88, 95, 160], [78, 90, 220], { idle: 'bob', move: 'swim' })
+        ]
+      },
+      {
+        place: 'pond', title: { en: 'Home again', tr: 'Eve dönüş' },
+        tale: [
+          { tap: 'little', sound: 'splash', takes: 1500, en: 'There is Mummy! Duckling swims as fast as she can.', tr: 'İşte annesi! Yavru ördek bütün gücüyle yüzüyor.', does: function (s, me) { me.moveTo([49, 77, 135], [46, 68, 190], 1500, function () { me.act('jump'); }); } },
+          { tap: 'duck', needs: true, en: '“My baby!” says Mummy Duck, and hugs her tight.', tr: '“Yavrum!” Anne ördek yavrusuna sımsıkı sarılıyor.', does: function (s, me) { me.burst('heart', 7); s.get('little').act('bounce'); } },
+          { tap: ['duckling1', 'duckling2', 'duckling3', 'little'], needs: true, words: P.numbers, en: 'One, two, three, four. Everybody is home.', tr: 'Bir, iki, üç, dört. Herkes evinde.' },
+          { tap: 'pamuk', needs: true, en: '“Thank you, Pamuk!” says Mummy Duck. And look, here comes Pamuk’s mummy, too!', tr: '“Teşekkürler Pamuk!” diyor anne ördek. Bak, Pamuk’un annesi de geldi!', does: function (s) { s.get('mama').show('grow').burst('heart', 4); } }
+        ],
+        ask: {
+          en: ['How does Duckling feel now?', 'Who helped Pamuk look for her?', 'Hide a toy and look for it together.'],
+          tr: ['Yavru ördek şimdi nasıl hissediyor?', 'Aramada Pamuk’a kimler yardım etti?', 'Bir oyuncak saklayın, birlikte arayın.']
+        },
+        actors: [
+          a('sun', [12, 26, 180], [18, 15, 230], { idle: 'sway', move: 'spin' }),
+          a('duck', [59, 77, 310], [66, 69, 400], { z: 72, with: { swims: true }, idle: 'bob', move: 'jump' }),
+          duckling(1, [73, 90, 145], [36, 82, 200]), duckling(2, [85, 85, 145], [60, 85, 200]), duckling(3, [80, 70, 145], [84, 81, 200]),
+          a('little', [17, 90, 135], [16, 92, 185], { pic: 'duckling', name: 'duckling', z: 91, with: { ribbon: true, swims: true }, idle: 'bob', move: 'jump' }),
+          a('pamuk', [30, 53, 250], [22, 50, 330], { with: dressed, move: 'jump' }),
+          a('mama', [42, 52, 270], [49, 50, 350], { hidden: true })
+        ]
       }
     ]
   });
 
-  function stone(id, at, portrait) {
-    return { id: id, pic: 'stone', name: 'stone', at: at, p: portrait, sound: 'clunk', move: 'shake' };
+  function duckling(n, at, portrait) {
+    return a('duckling' + n, at, portrait, { pic: 'duckling', name: 'duckling', with: { swims: true }, idle: 'bob', move: 'jump' });
   }
 
-  /** Each helper may water or warm the plant twice; six times make it tall. */
-  function help(s, who, bits) {
-    var plant = s.get('plant');
-    s.step(s.done.indexOf(who + '1') < 0 ? who + '1' : who + '2');
-    plant.burst(bits, 6);
-    plant.set({ stage: s.done.length >= 6 ? 3 : s.done.length >= 3 ? 2 : 1 });
-    plant.act('grow');
+  function egg(n, at, portrait, colour, shade) {
+    return a('egg' + n, at, portrait, { pic: 'egg', name: 'egg', on: 'nest', z: 91, with: { colour: colour, shade: shade, crack: true }, move: 'shake' });
   }
 
-  function bloom(colour, at, portrait) {
-    return { id: colour, pic: 'flower', at: at, p: portrait, with: { colour: colour }, sound: 'up', move: 'pop', tap: function (s, me) {
-      me.set({ open: true });
-      s.step(colour);
-      me.burst('star', 4);
-    } };
-  }
-
-  function leaf(id, at, portrait) {
-    return { id: id, pic: 'leaf', name: 'leaf', at: at, p: portrait, z: 92, idle: 'sway', give: 'caterpillar', counts: true, given: function (s, me, caterpillar) {
-      caterpillar.set({ fed: (caterpillar.options.fed || 0) + 1, mood: 'eat' });
-      s.after(700, function () { caterpillar.set({ mood: 'happy' }); });
-      if (caterpillar.options.fed < 3) return;
-      s.after(1500, function () {
-        caterpillar.set({ mood: 'asleep' });
-        s.play('lullaby');
-        s.after(1400, function () {
-          caterpillar.hide();
-          s.get('cocoon').show('pop');
-          s.step('cocoon');
-          s.then('cocoon');
-        });
-      });
-    } };
+  function eats(s, id) {
+    var animal = s.get(id).set({ mood: 'eat' });
+    s.after(1100, function () { animal.set({ mood: 'happy' }); });
   }
 })(globalThis.P);

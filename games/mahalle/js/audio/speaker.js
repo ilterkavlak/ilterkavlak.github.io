@@ -97,17 +97,15 @@
 
     /** Says `name` ({tr, en, key}) now, cutting off whatever was being said. */
     say: function (name) {
-      this.stop();
-      this.add(name);
+      var key = name && name.key, base = this.base;
+      this.playAll(key ? M.LanguageMode.languages(this._mode).map(function (language) { return base + language + '/' + key + '.m4a'; }) : []);
     },
 
-    /** Says `name` after what is being said now; a later `say` drops it. */
-    add: function (name) {
-      var key = name && name.key, base = this.base;
-      if (!key) return;
-      var isBusy = this.playing !== null || this.timer !== null;
-      this.queue = this.queue.concat(M.LanguageMode.languages(this._mode).map(function (language) { return base + language + '/' + key + '.m4a'; }));
-      if (!isBusy) this._playNext(this.token);
+    /** Plays clips one after another, cutting off whatever was playing. */
+    playAll: function (urls) {
+      this.stop();
+      this.queue = urls.slice();
+      this._playNext(this.token);
     },
 
     stop: function () {

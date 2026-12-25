@@ -40,9 +40,9 @@ games/<slug>/         One folder per game (games/splash/ = index.html + splash.j
 games/mahalle/        Mahalle: index.html, js/<group>/*.js (classic scripts loaded in order by
                       js/load.js), sounds/ (recorded names), tools/ (record-names.sh,
                       snapshot.sh), test/ (node --test), PORTING.md (the Swift → JS contract)
-games/pamuk/          Pamuk: index.html, book.css, js/art/ (the drawings), js/pages/ (the story),
-                      js/stage.js, js/app.js, sounds/, tools/record-names.sh, test/. It also loads
-                      Mahalle's sound effects, speaker and recorded names from games/mahalle/
+games/pamuk/          Pamuk: index.html, book.css, js/art/ (the drawings), js/pages/ (the stories),
+                      js/stage.js, js/app.js, sounds/, tools/, test/. It also loads Mahalle's
+                      speaker and recorded names from games/mahalle/
 templates/            Copy-me starting points: project.html, post.html, game.html
 ```
 
@@ -141,26 +141,31 @@ games/mahalle/tools/snapshot.sh /tmp/town.png "time=0.8&full"       # the whole 
 
 ## Pamuk and the Little Seed
 
-An interactive picture book for a parent to tell to a two-year-old: a little rabbit plants a seed
-and looks after it until it is a sunflower. Five chapters of five pages:
+An interactive picture book for a parent to read to a two-year-old, in Turkish or English. Five
+stories of six pages; a plant grows through all of them, from seed to sunflower:
 
-| Chapter | What it is about |
+| Story | What happens |
 |---|---|
-| Good Morning | light and dark, washing, clothes and colours, food, goodbye |
-| The Little Seed | digging, what is under the ground, water and sun, colours, a caterpillar |
-| Farm Friends | who hides where, who eats what, counting eggs and ducklings, big and small |
-| The Rainy Day | clothes for rain, puddles, helping someone who is sad, sharing, the rainbow |
-| Goodnight | the flower opens, a shared cake, lanterns, a bath, bed |
+| The Little Seed | Pamuk the rabbit plants a seed and learns to wait |
+| Where Is Duckling? | a lost duckling, and everybody who helps to look for her |
+| Room for Everyone | rain, one mushroom, one more friend and one more (after the tale of the mitten) |
+| The Enormous Carrot | it will not come out until the smallest helps (after the tale of the turnip) |
+| Goodnight, Sunflower | the flower opens, bath, one more story, goodnight to everything |
 
-Everything on a page that has a name can be tapped; food, apples and clothes can also be dragged. A page has a
-little task (the dots); when it is done the arrow glows, but the arrows always work. The book
-button opens a note for the storyteller: a line of story, four questions and something to do
-together, meant for about two minutes a page. The language button chooses the spoken names
-(TR+EN, TR, EN, none). The page you were on is kept in `localStorage` (`pamuk.*` keys).
+The text is for the parent, on a small part of the screen. A number in the text is also on the
+thing in the picture that makes that line happen; while the child counts, the marks have no
+number. The number is only the next suggestion: everything else moves and says its name too,
+whenever the child likes. There are no points, stars or prizes: what happens in the story is the
+reason to tap. The speech bubble has questions to talk about. A story ends on the cover.
 
-A page is data in `js/pages/chapter-N.js`: each actor has its picture, its place in landscape
-(`at`) and in portrait (`p`), and what a tap does. Names that Mahalle lacks are in `js/names.js`;
-after adding one run `games/pamuk/tools/record-names.sh` (macOS; it plays nothing).
+Sound: a thing is heard only if it makes that sound in real life, from a real recording
+(`sounds/real`, whose they are is in `sounds/credits.html`), and then its name. The settings and the
+page you were on are kept in `localStorage` (`pamuk.*` keys).
+
+A page is data in `js/pages/chapter-N.js`; `js/pages/book.js` says what a line of the text can do.
+Each actor has its picture and its place in landscape (`at`) and in portrait (`p`). Names that
+Mahalle lacks are in `js/names.js`; after adding one run `games/pamuk/tools/record-names.sh` (macOS;
+it plays nothing). `tools/make-sounds.py` cuts the recordings and writes the credits.
 
 ```sh
 node --test games/pamuk/test/*.test.js

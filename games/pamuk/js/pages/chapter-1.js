@@ -1,183 +1,168 @@
-// Good Morning: waking up, washing, dressing, breakfast, and a present.
+// The Little Seed: Pamuk wants a flower at once, looks after a seed, and learns to wait.
 (function (P) {
   'use strict';
-  var still = P.still;
+  var a = P.actor;
 
   P.chapter({
-    title: { en: 'Good Morning', tr: 'Günaydın' }, cover: ['pamuk', { hat: true, shirt: true }], colour: '#ffb84d',
+    title: { en: 'The Little Seed', tr: 'Minik Tohum' }, about: { en: 'Looking after something, and waiting', tr: 'Bakmak ve beklemek' }, cover: ['seed', {}], colour: '#7cc65c',
     pages: [
       {
-        place: 'bedroom', goal: 4,
-        note: {
-          en: ['Wake up, Pamuk!', 'It is morning, but the little rabbit Pamuk is still asleep. Tap the curtains to let the sun in, then tap Pamuk three times: a wiggle, a big yawn, and up!',
-            'Where are Pamuk’s long ears? Where are yours?', 'Is it dark or light outside now?', 'What does the clock say? Ring, ring!', 'Which block is yellow? Which one is blue?', 'Stretch your arms up high, like Pamuk.'],
-          tr: ['Uyan Pamuk!', 'Sabah oldu ama küçük tavşan Pamuk hâlâ uyuyor. Perdelere dokunun, güneş girsin; sonra Pamuk’a üç kere dokunun: bir kıpırdanma, kocaman bir esneme ve hop!',
-            'Pamuk’un uzun kulakları nerede? Seninkiler nerede?', 'Dışarısı karanlık mı, aydınlık mı?', 'Saat ne diyor? Zırrr!', 'Hangi küp sarı? Hangisi mavi?', 'Pamuk gibi kollarınızı yukarı uzatıp gerinin.']
+        place: 'bedroom', title: { en: 'Wake up, Pamuk!', tr: 'Uyan Pamuk!' },
+        tale: [
+          { en: 'Shh! Pamuk the little rabbit is asleep. The room is dark.', tr: 'Şşş! Küçük tavşan Pamuk uyuyor. Oda karanlık.' },
+          { tap: 'window', en: 'Open the curtains… Good morning, sun!', tr: 'Perdeleri aç… Günaydın güneş!', does: function (s, me) { me.set({ open: true }); s.shade(0); } },
+          { tap: 'pamuk', en: 'Wake up, Pamuk! One long ear, two long ears… hop!', tr: 'Uyan Pamuk! Bir uzun kulak, iki uzun kulak… hop!', does: function (s, me) {
+            me.become('pamuk');
+            me.on = null;
+            me.spec.z = 95;
+            me.moveTo([42, 95, 300], [34, 95, 360], 700);
+            s.get('blanket').hide();
+          } },
+          { tap: 'gift', en: 'There is a little box by the bed. What is inside? A tiny brown seed!', tr: 'Yatağın yanında küçük bir kutu var. İçinde ne var? Minicik, kahverengi bir tohum!', does: function (s, me) {
+            me.set({ open: true });
+            s.get('seed').show('jump');
+          } }
+        ],
+        ask: {
+          en: ['Where are Pamuk’s long ears? Where are your ears?', 'Is it dark now, or light?', 'Stretch up high together, like Pamuk in the morning.'],
+          tr: ['Pamuk’un uzun kulakları nerede? Senin kulakların nerede?', 'Şimdi karanlık mı, aydınlık mı?', 'Sabah kalkan Pamuk gibi birlikte yukarı doğru gerinin.']
         },
         open: function (s) { s.shade(0.45); },
         actors: [
-          { id: 'window', pic: 'window', at: [24, 56, 330], p: [27, 37, 370], sound: 'sunrise', move: 'nod', tap: function (s, me) {
-            me.set({ open: !me.options.open });
-            s.shade(me.options.open ? 0 : 0.45);
-            s.step('window');
-          } },
-          { id: 'picture', pic: 'picture', at: [58, 32, 200], p: [72, 22, 230], sound: 'magic', move: 'wiggle', bits: 'heart' },
-          { id: 'bed', pic: 'bed', at: [66, 84, 740], p: [50, 76, 800], z: 50, with: { blanket: false }, sound: 'boing', move: 'nod' },
-          { id: 'pamuk', pic: 'pamukHead', on: 'bed', at: [53.5, 68, 215], p: [32, 65.5, 235], z: 51, with: { mood: 'asleep' }, idle: 'breathe', sound: 'purr', move: 'wiggle', tap: function (s, me, n) {
-            if (n > 3) { s.play('giggle'); return; }
-            s.step('wake' + n);
-            if (n === 2) { me.set({ mood: 'wow' }); s.play('hello'); }
-            if (n === 3) {
-              s.get('blanket').hide();
-              me.become('pamuk');
-              me.on = null;
-              me.place([46, 92, 290], [30, 92, 340]);
-              me.node.style.setProperty('--lz', 95);
-              me.node.style.setProperty('--pz', 95);
-              me.act('jump');
-              s.play('up');
-              s.then('goodMorning');
-            }
-          } },
-          { id: 'blanket', pic: 'blanket', on: 'bed', at: [66, 84, 740], p: [50, 76, 800], z: 52, with: { tucked: true }, sound: 'whoosh', move: 'nod' },
-          { id: 'clock', pic: 'clock', at: [90, 45, 150], p: [88, 45, 180], sound: 'bicycleBell', move: 'shake' },
-          { id: 'lamp', pic: 'lamp', at: [92, 84, 180], p: [90, 96, 200], light: true, sound: 'tick', move: 'nod', tap: function (s, me) { me.set({ on: !me.options.on }); } },
-          { id: 'teddy', pic: 'teddy', at: [29, 88, 220], p: [60, 90, 230], sound: 'giggle', move: 'jump', bits: 'heart' },
-          { id: 'blocks', pic: 'blocks', at: [10, 92, 200], p: [73, 99, 200], sound: 'clunk', move: 'shake' },
-          { id: 'book', pic: 'book', at: [70, 96, 210], p: [30, 99, 190], sound: 'magic', move: 'pop', bits: 'star' }
-        ],
-        finish: P.cheer
+          a('window', [22, 56, 340], [27, 37, 370], { move: 'nod' }),
+          a('bed', [66, 82, 740], [52, 74, 800], { z: 50, with: { blanket: false }, move: 'nod' }),
+          a('pamuk', [53.5, 66, 215], [34, 63.5, 235], { pic: 'pamukHead', on: 'bed', z: 51, with: { mood: 'asleep' }, idle: 'breathe', move: 'wiggle' }),
+          a('blanket', [66, 82, 740], [52, 74, 800], { on: 'bed', z: 52, with: { tucked: true }, move: 'nod' }),
+          a('gift', [80, 97, 210], [72, 95, 260], { move: 'shake' }),
+          a('seed', [80, 79, 100], [72, 83.5, 130], { on: 'gift', z: 98, hidden: true, idle: 'float', move: 'spin' }),
+          a('teddy', [22, 92, 210], [88, 81, 190], { move: 'jump' }),
+          a('picture', [54, 30, 190], [74, 22, 230], { move: 'wiggle' })
+        ]
       },
       {
-        place: 'bathroom', goal: 5,
-        note: {
-          en: ['Splash, splash, clean!', 'Pamuk has mud on the forehead, the cheek, the tummy and the hand. Turn the water on, then tap the mud to wash it away.',
-            'Where is the mud? On the cheek? On the tummy?', 'Is the water warm or cold? Drip, drop!', 'What do we wash our hands with?', 'What colour is the towel?', 'Pretend to wash together: hands, face, ears, tummy.'],
-          tr: ['Şıp şıp, tertemiz!', 'Pamuk’un alnında, yanağında, karnında ve elinde çamur var. Suyu açın, sonra çamurlara dokunup yıkayın.',
-            'Çamur nerede? Yanağında mı? Karnında mı?', 'Su sıcak mı, soğuk mu? Şıp şıp!', 'Ellerimizi neyle yıkarız?', 'Havlu ne renk?', 'Birlikte yıkanıyormuş gibi yapın: eller, yüz, kulaklar, karın.']
+        place: 'kitchen', title: { en: 'What is it?', tr: 'Bu ne?' },
+        tale: [
+          { en: '“Mummy, what is this? Can I eat it?” asks Pamuk.', tr: '“Anne, bu ne? Yiyebilir miyim?” diye soruyor Pamuk.' },
+          { tap: 'mama', en: '“No!” laughs Mummy. “It is a seed. A big yellow flower is asleep inside.”', tr: '“Hayır!” diye gülüyor annesi. “Bu bir tohum. İçinde kocaman, sarı bir çiçek uyuyor.”' },
+          { tap: 'hat', en: '“Let’s plant it!” The yellow hat goes on Pamuk’s head.', tr: '“Haydi ekelim!” Sarı şapka Pamuk’un başına.', does: wear },
+          { tap: 'boots', en: 'And the red boots? On Pamuk’s feet!', tr: 'Ya kırmızı çizmeler? Pamuk’un ayaklarına!', does: wear }
+        ],
+        ask: {
+          en: ['What do we put on our head? On our feet?', 'What did you put on today?', 'Get dressed for the garden together: hat, boots, off we go!'],
+          tr: ['Başımıza ne takarız? Ayağımıza ne giyeriz?', 'Sen bugün ne giydin?', 'Bahçe için birlikte giyiniyormuş gibi yapın: şapka, çizme, haydi!']
         },
         actors: [
-          { id: 'mirror', pic: 'mirror', at: [28, 42, 260], p: [27, 28, 300], sound: 'twinkle', move: 'nod', bits: 'star' },
-          { id: 'towel', pic: 'towel', at: [90, 56, 200], p: [84, 34, 230], sound: 'whoosh', move: 'wiggle' },
-          { id: 'sink', pic: 'sink', at: [28, 90, 370], p: [28, 64, 420], sound: 'splash', move: 'nod', tap: function (s, me) {
-            me.set({ on: !me.options.on });
-            s.step('water');
-            if (me.options.on) me.burst('raindrop', 6);
-          } },
-          { id: 'pamuk', pic: 'pamuk', at: [58, 93, 370], p: [54, 92, 520], with: { mud: [0, 1, 2, 3], mood: 'sad' }, sound: 'giggle', move: 'wiggle' },
-          mud(0, [54.5, 64.2], [46, 66.7]), mud(1, [61.5, 71.6], [62, 73.2]), mud(2, [58, 86.4], [54, 86.1]), mud(3, [62.8, 86.4], [64.7, 86.1]),
-          { id: 'toothbrush', pic: 'toothbrush', at: [47, 24, 200], p: [58, 20, 240], sound: 'crunch', move: 'shake', bits: 'bubble', tap: function (s) { s.get('pamuk').act('nod'); } },
-          { id: 'soap', pic: 'soap', at: [78, 94, 160], p: [86, 97, 180], sound: 'bubbles', move: 'jump', bits: 'bubble', count: 8 },
-          { id: 'rubberDuck', pic: 'rubberDuck', at: [90, 92, 180], p: [14, 97, 200], sound: 'quack', move: 'jump' },
-          { id: 'bubble', pic: 'bubble', at: [73, 30, 120], p: [56, 34, 130], idle: 'float', sound: 'pop', move: 'pop', bits: 'bubble' }
-        ],
-        finish: function (s) { s.get('pamuk').set({ mood: 'happy' }).act('jump'); s.play('giggle'); }
+          a('window', [15, 46, 270], [24, 26, 300], { with: { open: true }, move: 'nod' }),
+          a('mama', [29, 92, 390], [27, 76, 440], { }),
+          a('pamuk', [54, 94, 370], [66, 77, 420], { with: { shirt: true }, move: 'jump' }),
+          a('seed', [42, 72, 90], [47, 60, 110], { z: 97, idle: 'float', move: 'spin' }),
+          a('hat', [81, 58, 210], [30, 91, 260], { give: 'pamuk', z: 98 }),
+          a('boots', [83, 93, 220], [72, 96, 260], { give: 'pamuk', z: 98 }),
+          a('clock', [54, 32, 140], [70, 20, 180], { move: 'shake' })
+        ]
       },
       {
-        place: 'dressing', goal: 5,
-        note: {
-          en: ['What shall we wear?', 'Open the wardrobe. Give Pamuk the clothes: tap each one, or drag it over. First the jumper, then the boots…',
-            'What do we put on our feet?', 'Which one is yellow? Which one is red?', 'Where does the hat go?', 'What are you wearing today?', 'Name your own clothes from head to toe.'],
-          tr: ['Ne giysek?', 'Dolabı açın. Giysileri Pamuk’a verin: dokunun ya da üstüne sürükleyin. Önce kazak, sonra çizmeler…',
-            'Ayaklarımıza ne giyeriz?', 'Hangisi sarı? Hangisi kırmızı?', 'Şapka nereye takılır?', 'Sen bugün ne giydin?', 'Kendi giysilerinizi baştan ayağa sayın.']
+        place: 'garden', title: { en: 'Dig, dig, dig!', tr: 'Kaz, kaz, kaz!' },
+        tale: [
+          { en: 'The soil in the garden is soft and brown.', tr: 'Bahçede toprak yumuşacık, kahverengi.' },
+          { tap: 'hole', times: 3, en: 'Dig, dig, dig! Pamuk makes a little hole.', tr: 'Kaz, kaz, kaz! Pamuk küçük bir çukur açıyor.', does: function (s, me, n) {
+            me.set({ depth: n }).burst('stone', 5, { size: 30 });
+            s.get('shovel').act('jump');
+            s.get('pamuk').act('nod');
+          } },
+          { tap: 'seed', needs: true, en: 'In goes the seed. Sleep tight, little seed.', tr: 'Tohum çukura giriyor. İyi uykular minik tohum.' },
+          { tap: 'hole', needs: true, words: ['soil'], en: 'Cover it with a warm blanket of soil. “Grow, little seed, grow!”', tr: 'Üstünü topraktan sıcacık bir battaniyeyle ört. “Büyü minik tohum, büyü!”', does: function (s, me) {
+            me.become('soil').rename('soil');
+            s.get('pamuk').act('jump');
+          } }
+        ],
+        ask: {
+          en: ['Is the hole big or small?', 'Where is the seed now?', 'Dig with your hands in the air. Dig, dig, dig!'],
+          tr: ['Çukur büyük mü, küçük mü?', 'Tohum şimdi nerede?', 'Ellerinizle havada kazın. Kaz, kaz, kaz!']
         },
         actors: [
-          { id: 'wardrobe', pic: 'wardrobe', at: [22, 86, 430], p: [31, 58, 520], sound: 'door', move: 'nod', tap: function (s, me) {
-            if (me.options.open) return;
-            me.set({ open: true });
-            s.step('open');
-            ['hat', 'scarf', 'shirt', 'boots'].forEach(function (id, i) { s.after(200 + i * 160, function () { s.get(id).show(); s.play('pop'); }); });
-          } },
-          wear('hat', [22, 34, 170], [31, 20.5, 210]), wear('shirt', [22, 54, 170], [31, 34, 210]), wear('scarf', [22, 65, 150], [31, 44, 190]), wear('boots', [22, 81, 170], [31, 54.5, 200]),
-          { id: 'mirror', pic: 'mirror', at: [88, 56, 230], p: [82, 32, 270], sound: 'twinkle', move: 'nod', bits: 'star' },
-          { id: 'pamuk', pic: 'pamuk', at: [61, 94, 390], p: [50, 93, 500], sound: 'giggle', move: 'jump' },
-          { id: 'teddy', pic: 'teddy', at: [87, 90, 210], p: [85, 88, 230], sound: 'hello', move: 'jump' },
-          { id: 'ball', pic: 'ball', at: [42, 96, 140], p: [14, 92, 170], sound: 'boing', move: 'spin' },
-          { id: 'clock', pic: 'clock', at: [44, 30, 140], p: [80, 47, 170], sound: 'bicycleBell', move: 'shake' }
-        ],
-        finish: function (s) { s.get('pamuk').act('spin'); s.play('giggle'); }
+          a('sun', [12, 32, 220], [18, 18, 260], { idle: 'sway', move: 'spin' }),
+          a('fence', [84, 58, 420], [74, 47, 460], { move: 'shake' }),
+          a('pamuk', [27, 90, 370], [24, 78, 420], { with: { shirt: true, hat: true, boots: true }, move: 'jump' }),
+          a('hole', [55, 96, 400], [52, 92, 520], { move: 'nod', badge: 20 }),
+          a('shovel', [41, 88, 130], [44, 77, 150], { move: 'jump' }),
+          a('seed', [76, 80, 120], [80, 77, 150], { z: 97, give: 'hole', idle: 'float' }),
+          a('wheelbarrow', [89, 78, 260], [78, 62, 300], { move: 'shake' })
+        ]
       },
       {
-        place: 'kitchen', goal: 6,
-        note: {
-          en: ['Yummy breakfast', 'Mummy made breakfast. Pamuk is hungry! Give Pamuk the food, one by one, and count: one, two, three, four, five, six.',
-            'What is orange and crunchy?', 'Which food is long and yellow?', 'What do you like for breakfast?', 'How many did Pamuk eat?', 'Make eating sounds together: crunch, crunch, gulp!'],
-          tr: ['Nefis kahvaltı', 'Annesi kahvaltı hazırlamış. Pamuk acıkmış! Yiyecekleri tek tek verin ve sayın: bir, iki, üç, dört, beş, altı.',
-            'Turuncu ve kıtır kıtır olan ne?', 'Hangisi uzun ve sarı?', 'Sen kahvaltıda ne seversin?', 'Pamuk kaç tane yedi?', 'Birlikte yemek sesleri çıkarın: hart, hurt, lıkır lıkır!']
+        place: 'garden', title: { en: 'Pamuk waits', tr: 'Pamuk bekliyor' },
+        tale: [
+          { en: 'Pamuk waits… and waits. Nothing! “Flower, where are you?”', tr: 'Pamuk bekliyor… bekliyor. Hiçbir şey yok! “Çiçek, neredesin?”' },
+          { tap: 'wateringCan', en: '“The seed is thirsty,” says Mummy. Drip, drop, water!', tr: '“Tohum susamış,” diyor annesi. Şıp şıp, su!', does: function (s) { s.get('soil').burst('raindrop', 9); } },
+          { tap: 'sun', en: '“And it is cold.” Sun, will you keep it warm?', tr: '“Hem de üşümüş.” Güneş, onu ısıtır mısın?', does: function (s) { s.get('soil').act('grow'); } },
+          { tap: 'pamuk', en: 'Pamuk whispers, “Grow, little seed, grow!”', tr: 'Pamuk fısıldıyor: “Büyü minik tohum, büyü!”', move: 'nod', does: function (s, me) { me.burst('heart', 3); } }
+        ],
+        ask: {
+          en: ['What does the seed drink? What do you drink?', 'Is it easy to wait?', 'Whisper it together: “Grow, little seed, grow!”'],
+          tr: ['Tohum ne içer? Sen ne içersin?', 'Beklemek kolay mı?', 'Birlikte fısıldayın: “Büyü minik tohum, büyü!”']
         },
         actors: [
-          { id: 'window', pic: 'window', at: [14, 46, 250], p: [22, 24, 290], with: { open: true }, sound: 'chirp', move: 'nod', bits: 'leaf' },
-          { id: 'mama', pic: 'mama', on: 'table', at: [85, 80, 350], p: [74, 72, 430], sound: 'kiss', move: 'bounce', bits: 'heart' },
-          { id: 'pamuk', pic: 'pamuk', on: 'table', at: [46, 66, 340], p: [30, 72, 410], with: { shirt: true }, sound: 'giggle', move: 'jump' },
-          { id: 'table', pic: 'table', at: [50, 99, 1050], p: [50, 88, 980], z: 80, sound: 'clunk', move: 'nod' },
-          feed('apple', [24, 61, 105], [13, 65.5, 120]), feed('banana', [34, 61.5, 140], [28, 66, 150]), feed('carrot', [46, 62, 85], [44, 66.5, 100]),
-          feed('bread', [57, 61.5, 130], [60, 66, 150]), feed('strawberry', [67, 61.5, 90], [75, 66, 100]), feed('milk', [75, 61.5, 90], [88, 66, 100]),
-          { id: 'cat', pic: 'cat', at: [8, 96, 200], p: [18, 98, 240], z: 97, sound: 'meow', move: 'wiggle' },
-          { id: 'clock', pic: 'clock', at: [64, 30, 130], p: [55, 20, 160], sound: 'bicycleBell', move: 'shake' }
+          a('sun', [14, 34, 240], [20, 22, 280], { idle: 'sway', move: 'spin' }),
+          a('cloud', [70, 24, 270], [72, 15, 320], { idle: 'float', move: 'nod' }),
+          a('fence', [84, 58, 420], [70, 45, 500], { move: 'shake' }),
+          a('mama', [84, 90, 380], [77, 73, 430], { }),
+          a('soil', [51, 97, 360], [50, 90, 460], { move: 'nod' }),
+          a('pamuk', [29, 92, 370], [26, 79, 420], { with: { shirt: true, hat: true, boots: true, mood: 'sad' }, move: 'jump' }),
+          a('wateringCan', [64, 86, 240], [80, 92, 290], { z: 96, move: 'wiggle' })
         ],
-        finish: function (s) { s.get('pamuk').set({ mood: 'happy' }).act('jump'); s.play('giggle'); }
+        open: function (s) { s.after(2500, function () { s.get('pamuk').set({ mood: 'happy' }); }); }
       },
       {
-        place: 'meadow', goal: 3,
-        note: {
-          en: ['A present!', 'Outside, Mummy has a present for Pamuk. What could it be? Tap the box three times to open it. A little seed!',
-            'What do you think is in the box?', 'Is the seed big or small?', 'Who is slow: the snail or the butterfly?', 'What will grow from a seed?', 'Close your eyes, hold out your hands and give each other a pretend present.'],
-          tr: ['Bir hediye!', 'Dışarıda annesinin Pamuk’a bir hediyesi var. Ne olabilir? Kutuya üç kere dokunup açın. Küçücük bir tohum!',
-            'Sence kutuda ne var?', 'Tohum büyük mü, küçük mü?', 'Hangisi yavaş: salyangoz mu, kelebek mi?', 'Tohumdan ne büyür?', 'Gözlerinizi kapatıp ellerinizi uzatın, birbirinize hayali bir hediye verin.']
+        place: 'underground', title: { en: 'Under the ground', tr: 'Toprağın altında' },
+        tale: [
+          { en: 'Pamuk can’t see it. But look what is happening under the ground!', tr: 'Pamuk göremiyor. Ama bak, toprağın altında neler oluyor!' },
+          { tap: 'seed', times: 3, en: 'The seed wakes up. Its roots go down, down, down.', tr: 'Tohum uyanıyor. Kökleri aşağı, aşağı, aşağı uzanıyor.', move: 'grow', does: function (s, me, n) { me.set({ grown: n }); } },
+          { tap: 'worm', free: true, en: 'Worm wiggles by. “Hello, little seed!”', tr: 'Solucan kıvrıla kıvrıla geçiyor. “Merhaba minik tohum!”', does: function (s, me) { me.moveTo([66, 80, 210], [70, 78, 250], 1600); } },
+          { tap: 'seed', needs: true, en: '“Grow, little seed, grow!” Something green goes up, up, up…', tr: '“Büyü minik tohum, büyü!” Yeşil bir şey yukarı, yukarı, yukarı çıkıyor…', does: function (s, me) { me.set({ grown: 4 }); s.get('pamuk').act('jump'); } }
+        ],
+        ask: {
+          en: ['Do the roots go up or down?', 'Who else lives under the ground?', 'Curl up small like a seed. Then grow up, up, up!'],
+          tr: ['Kökler yukarı mı gider, aşağı mı?', 'Toprağın altında başka kim yaşıyor?', 'Tohum gibi küçücük kıvrılın. Sonra büyüyün, büyüyün, büyüyün!']
         },
         actors: [
-          { id: 'sun', pic: 'sun', at: [88, 30, 230], p: [82, 17, 260], idle: 'sway', sound: 'sunrise', move: 'spin' },
-          { id: 'house', pic: 'house', at: [17, 68, 460], p: [30, 47, 520], sound: 'door', move: 'nod', tap: P.toggleOpen },
-          { id: 'tree', pic: 'tree', at: [71, 60, 290], p: [82, 48, 330], sound: 'chirp', move: 'wiggle', bits: 'leaf' },
-          { id: 'bird', pic: 'bluebird', at: [50, 28, 120], p: [40, 13, 150], sound: 'tweet', move: 'fly' },
-          { id: 'mama', pic: 'mama', at: [36, 88, 310], p: [23, 76, 380], sound: 'kiss', move: 'bounce', bits: 'heart' },
-          { id: 'gift', pic: 'gift', at: [53, 90, 220], p: [52, 80, 260], idle: 'breathe', sound: 'jingle', move: 'shake', tap: function (s, me, n) {
-            if (n > 3) return;
-            s.step('gift' + n);
-            if (n < 3) return;
-            me.set({ open: true });
-            s.play('magic');
-            me.burst('star', 9);
-            s.get('seed').show('jump');
-          } },
-          { id: 'seed', pic: 'seed', on: 'gift', at: [53, 72, 90], p: [52, 67, 120], hidden: true, idle: 'float', sound: 'twinkle', move: 'spin', bits: 'star' },
-          { id: 'pamuk', pic: 'pamuk', at: [70, 92, 320], p: [80, 84, 390], with: { shirt: true, hat: true }, sound: 'giggle', move: 'jump' },
-          { id: 'mailbox', pic: 'mailbox', at: [90, 80, 140], p: [90, 62, 160], sound: 'clunk', move: 'nod', tap: P.toggleOpen },
-          { id: 'snail', pic: 'snail', at: [20, 96, 160], p: [22, 94, 200], sound: 'bloop', move: 'nod' },
-          { id: 'butterfly', pic: 'butterfly', at: [30, 26, 130], p: [55, 28, 150], idle: 'float', sound: 'twinkle', move: 'fly' }
+          a('sun', [88, 23, 160], [84, 15, 210], { idle: 'sway', move: 'spin' }),
+          a('pamuk', [20, 27, 170], [22, 26.5, 230], { with: { shirt: true, hat: true }, move: 'jump' }),
+          a('seed', [50, 72, 400], [50, 65, 560], { pic: 'roots', with: { grown: 0 }, pad: 12 }),
+          a('worm', [84, 62, 210], [82, 46, 250], { move: 'wiggle' }),
+          a('mole', [18, 74, 280], [22, 80, 330], { with: { hat: true }, move: 'wiggle' }),
+          P.still('stone', [90, 92, 150], [82, 92, 190]), P.still('stone', [36, 95, 110], [52, 95, 140])
+        ]
+      },
+      {
+        place: 'garden', title: { en: 'Pop!', tr: 'Pıt!' },
+        tale: [
+          { en: 'In the morning, Pamuk runs to the garden.', tr: 'Sabah olunca Pamuk bahçeye koşuyor.' },
+          { tap: 'plant', en: 'Look! Pop! Two tiny green leaves!', tr: 'Aa, bak! Pıt! İki minicik yeşil yaprak!', move: 'grow', does: function (s, me) { me.set({ stage: 1 }); s.get('pamuk').act('jump'); } },
+          { tap: 'mama', en: '“Is it a flower?” “Not yet,” says Mummy. “Look, it is a tiny sprout!”', tr: '“Çiçek mi bu?” “Daha değil,” diyor annesi. “Bak, minicik bir filiz!”' },
+          { tap: 'pamuk', needs: true, en: 'Pamuk gives it a kiss. “Hello, little sprout! I will look after you.”', tr: 'Pamuk onu öpüyor. “Merhaba minik filiz! Sana ben bakacağım.”', move: 'nod', does: function (s, me) { me.moveTo([38, 95, 370], [30, 84, 420], 700, function () { s.get('plant').burst('heart', 4); }); } }
         ],
-        finish: P.cheer
+        ask: {
+          en: ['How many leaves can you see?', 'Who looks after you?', 'Blow a gentle kiss to the little sprout.'],
+          tr: ['Kaç yaprak görüyorsun?', 'Sana kim bakıyor?', 'Minik filize bir öpücük gönderin.']
+        },
+        actors: [
+          a('sun', [14, 34, 240], [20, 19, 280], { idle: 'sway', move: 'spin' }),
+          a('bird', [74, 32, 140], [70, 24, 180], { pic: 'bluebird', move: 'fly' }),
+          a('fence', [84, 58, 420], [70, 45, 500], { move: 'shake' }),
+          a('mama', [80, 92, 390], [77, 76, 430], { }),
+          a('plant', [53, 98, 420], [52, 92, 560], { name: 'sprout', with: { stage: 0 }, pad: 88, badge: 74 }),
+          a('pamuk', [25, 92, 370], [22, 78, 420], { with: { shirt: true, hat: true, boots: true }, move: 'jump' }),
+          a('snail', [93, 98, 150], [84, 96, 200], { move: 'nod' })
+        ]
       }
     ]
   });
 
-  /** A spot of mud on Pamuk (`i` as in the picture's `mud` list): one tap washes it away. */
-  function mud(i, at, portrait) {
-    return { id: 'mud' + i, pic: 'bubble', name: 'mud', on: 'pamuk', at: [at[0], at[1], 90], p: [portrait[0], portrait[1], 125], z: 99, sound: 'splash', tap: function (s, me) {
-      var pamuk = s.get('pamuk');
-      pamuk.set({ mud: pamuk.options.mud.filter(function (m) { return m !== i; }) });
-      pamuk.act('wiggle');
-      if (!pamuk.options.mud.length) pamuk.set({ mood: 'happy' });
-      me.burst('bubble', 7);
-      me.hide();
-      s.step('mud' + i);
-    } };
-  }
-
-  function wear(what, at, portrait) {
-    return { id: what, pic: what, on: 'wardrobe', at: at, p: portrait, z: 90, hidden: true, give: 'pamuk', sound: 'pop', given: function (s, me, pamuk) {
-      var worn = {};
-      worn[what] = true;
-      pamuk.set(worn);
-      pamuk.burst('star', 5);
-    } };
-  }
-
-  function feed(what, at, portrait) {
-    return { id: what, pic: what, on: 'table', at: at, p: portrait, z: 90, give: 'pamuk', counts: true, sound: what === 'milk' ? 'bloop' : 'crunch', given: function (s, me, pamuk) {
-      pamuk.set({ mood: 'eat' });
-      pamuk.burst('heart', 3);
-      s.after(700, function () { pamuk.set({ mood: 'happy' }); });
-    } };
+  /** Whatever has just been given is worn. */
+  function wear(s, me) {
+    var worn = {};
+    worn[me.id] = true;
+    s.get('pamuk').set(worn);
   }
 })(globalThis.P);

@@ -4,46 +4,42 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Pamuk and the Little Seed — a picture book by İlter Kavlak</title>
-  <meta name="description" content="An interactive picture book to tell a two-year-old: a little rabbit, a seed and five chapters. Tap anything and it moves, sounds and says its name in Turkish and English." />
+  <meta name="description" content="A picture book to read to a two-year-old: a little rabbit and five stories, in Turkish or English. A number in the text shows what to tap to make the story happen." />
   <meta name="theme-color" content="#7ccff5" />
   <link rel="canonical" href="https://ilterkavlak.github.io/games/pamuk/" />
-  <link rel="stylesheet" href="book.css" />
+  <link rel="stylesheet" href="book.css?v=2" />
 </head>
 <body>
   <main id="cover">
+    <button id="cover-language" class="round" type="button" hidden></button>
     <div class="sheet">
-      <div class="title">
-        <div>
-          <h1>Pamuk and the Little Seed</h1>
-          <p lang="tr">Pamuk ile Minik Tohum</p>
-        </div>
-      </div>
-      <button id="continue" type="button">▶ Start the story</button>
+      <div class="title"><h1>Pamuk and the Little Seed</h1></div>
+      <button id="continue" type="button" hidden></button>
       <ol class="chapters"></ol>
-      <p class="parents"><strong>For the storyteller.</strong> You tell the story, your child taps the pictures. Everything does something and says its name.
-        The dots show the page’s little task; when it is done, the arrow glows. Need an idea? The note button has a story line, questions to ask and something to do together: about two minutes a page, ten a chapter.
-        <a href="../index.html">← All games</a></p>
+      <div class="parents"><a href="../index.html">← All games</a></div>
     </div>
   </main>
 
   <div id="page" hidden>
     <main id="stage"></main>
-    <div id="steps" aria-hidden="true"></div>
-    <button id="home" class="round" type="button" aria-label="All chapters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /></svg></button>
-    <div class="bar" role="toolbar" aria-label="For the storyteller">
-      <button id="sound" class="round" type="button" aria-label="Sound" aria-pressed="true">
-        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>
-        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6" /></svg>
-      </button>
-      <button id="language" class="round" type="button">TR EN</button>
-      <button id="note-button" class="round" type="button" aria-label="Storyteller’s note" aria-expanded="false" aria-controls="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1zM12 6v13" /></svg></button>
-    </div>
-    <button id="previous" class="round turn" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-    <button id="next" class="round turn" type="button" aria-label="Next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
-    <aside id="note" aria-label="Storyteller’s note" hidden>
-      <button class="round close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+    <section id="panel">
+      <h1 id="title"></h1>
+      <div id="tale" aria-live="off"></div>
+      <button id="previous" class="round turn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+      <div class="tools">
+        <button id="home" class="round" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" /></svg></button>
+        <button id="again" class="round" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v4.5h4.5" /></svg></button>
+        <button id="sound" class="round" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" /><path class="if-on" d="M15.5 9a4.5 4.5 0 0 1 0 6" /><path class="if-words" d="M18.5 6.5a8 8 0 0 1 0 11" /><path class="if-off" d="M16 9l5 6M21 9l-5 6" /></svg>
+        </button>
+        <button id="language" class="round" type="button"></button>
+        <button id="note-button" class="round" type="button" aria-expanded="false" aria-controls="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" /></svg></button>
+      </div>
+      <button id="next" class="round turn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg><span></span></button>
+    </section>
+    <aside id="note" hidden>
+      <button class="round close" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
       <h2></h2>
-      <p class="tale"></p>
       <ul></ul>
       <p class="together"></p>
     </aside>
@@ -51,37 +47,23 @@
 
   <noscript><p>This book needs JavaScript.</p></noscript>
 
-  <!-- ?v: a browser that has played Mahalle may still hold the speaker without `add`. -->
+  <!-- ?v: a browser may still hold the scripts of the first version for a while. -->
   <script src="../mahalle/js/core/m.js"></script>
-  <script src="../mahalle/js/core/random.js"></script>
-  <script src="../mahalle/js/catalog/language-mode.js"></script>
   <script src="../mahalle/js/catalog/thing-kind.js"></script>
-  <script src="../mahalle/js/audio/synth-voice.js"></script>
-  <script src="../mahalle/js/audio/synth-renderer.js"></script>
-  <script src="../mahalle/js/audio/synth.js"></script>
-  <script src="../mahalle/js/audio/synth-patch.js"></script>
-  <script src="../mahalle/js/audio/synth-instruments.js"></script>
-  <script src="../mahalle/js/audio/sound-effect.js"></script>
-  <script src="../mahalle/js/audio/sound-effect-animals.js"></script>
-  <script src="../mahalle/js/audio/sound-effect-people.js"></script>
-  <script src="../mahalle/js/audio/sound-effect-things.js"></script>
-  <script src="../mahalle/js/audio/sound-effect-tunes.js"></script>
-  <script src="../mahalle/js/audio/sound-effect-vehicles.js"></script>
-  <script src="../mahalle/js/audio/sound-effect-water.js"></script>
-  <script src="../mahalle/js/audio/speaker.js?v=2"></script>
-  <script src="js/art/pen.js"></script>
-  <script src="js/art/friends.js"></script>
-  <script src="js/art/nature.js"></script>
-  <script src="js/art/things.js"></script>
-  <script src="js/art/scenery.js"></script>
-  <script src="js/names.js"></script>
-  <script src="js/stage.js"></script>
-  <script src="js/pages/book.js"></script>
-  <script src="js/pages/chapter-1.js"></script>
-  <script src="js/pages/chapter-2.js"></script>
-  <script src="js/pages/chapter-3.js"></script>
-  <script src="js/pages/chapter-4.js"></script>
-  <script src="js/pages/chapter-5.js"></script>
-  <script src="js/app.js"></script>
+  <script src="../mahalle/js/audio/speaker.js?v=3"></script>
+  <script src="js/art/pen.js?v=2"></script>
+  <script src="js/art/friends.js?v=2"></script>
+  <script src="js/art/nature.js?v=2"></script>
+  <script src="js/art/things.js?v=2"></script>
+  <script src="js/art/scenery.js?v=2"></script>
+  <script src="js/names.js?v=2"></script>
+  <script src="js/stage.js?v=2"></script>
+  <script src="js/pages/book.js?v=2"></script>
+  <script src="js/pages/chapter-1.js?v=2"></script>
+  <script src="js/pages/chapter-2.js?v=2"></script>
+  <script src="js/pages/chapter-3.js?v=2"></script>
+  <script src="js/pages/chapter-4.js?v=2"></script>
+  <script src="js/pages/chapter-5.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -6,8 +6,8 @@ window.GAMES = [
   {
     title: 'Pamuk and the Little Seed',
     href: 'pamuk/index.html',
-    meta: 'Picture book · 5 chapters · touch · mouse',
-    tagline: 'A picture book to tell together with a two-year-old. A little rabbit plants a seed: wash, dress, count, feed the farm, jump in puddles and say goodnight. Everything you tap does something and says its name in Turkish and English.',
+    meta: 'Picture book · 5 stories · touch · mouse',
+    tagline: 'A picture book to read to a two-year-old, in Turkish or English. Five stories of a little rabbit: a seed that needs time, a lost duckling, a mushroom with room for everyone, an enormous carrot, and goodnight. A number in the text shows what to tap to make the story happen.',
     foot: 'Read →',
     icon: '🐰',
     accent: '#ff9f2e'

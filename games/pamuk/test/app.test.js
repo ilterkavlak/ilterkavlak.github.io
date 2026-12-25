@@ -2,119 +2,103 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { load } = require('./load');
-const { M, P } = load();
+const { P } = load();
 
-function storage() {
-  const data = {};
+function storage(data = {}) {
   return { data, getItem: (key) => (key in data ? data[key] : null), setItem: (key, value) => { data[key] = String(value); } };
 }
+const memory = (data) => P.Memory({ localStorage: storage(data) });
 
-/** P.Sound with a synth and a speaker that write down what they are asked. */
-function sound({ hidden = false, failing = false } = {}) {
-  const log = [], doc = { hidden };
-  const synth = { isMuted: false, start() { if (failing) throw new Error('no audio'); log.push('start'); }, suspend: () => log.push('suspend') };
-  const silent = { isMuted: false, start: () => log.push('silent start'), suspend() {} };
-  const real = { live: M.Synth.live, silent: M.Synth.silent, Speaker: M.Speaker };
-  M.Synth.live = () => synth;
-  M.Synth.silent = () => silent;
-  let speaker;
-  M.Speaker = function (options) {
-    speaker = this;
-    this.mode = options.mode;
-    this.say = (name) => log.push('say ' + this.mode + ' ' + this.base + name.key);
-    this.add = (name) => log.push('add ' + this.base + name.key);
-    this.stop = () => log.push('stop');
-    this.unlock = () => log.push('unlock');
-  };
-  const result = P.Sound(doc, P.Memory({ localStorage: storage() }));
-  M.Synth.live = real.live;
-  M.Synth.silent = real.silent;
-  M.Speaker = real.Speaker;
-  log.length = 0;
-  return { sound: result, log, doc, synth, get speaker() { return speaker; }, restoreSilent: () => { M.Synth.silent = () => silent; return () => { M.Synth.silent = real.silent; }; } };
-}
-
-test('settings are kept under pamuk keys, and in memory where storage is denied', () => {
-  const kept = storage(), memory = P.Memory({ localStorage: kept });
-  assert.strictEqual(memory.get('place', null), null);
-  memory.set('place', [1, 2]);
-  assert.strictEqual(kept.data['pamuk.place'], '[1,2]');
-  assert.deepStrictEqual(P.Memory({ localStorage: kept }).get('place', null), [1, 2]);
-
-  const denied = P.Memory({ get localStorage() { throw new Error('denied'); } });
-  assert.strictEqual(denied.get('sound', 'on'), 'on');
-  denied.set('sound', 'off');
-  assert.strictEqual(denied.get('sound', 'on'), 'off');
-});
-
-test('names come from the folder that has their clips, and only a new tap cuts one off', () => {
-  const { sound: s, log } = sound();
-  s.say('sun');
-  s.then('carrot');
-  s.say('hen');
-  assert.deepStrictEqual(log, [
-    'say turkishThenEnglish ../mahalle/sounds/sun', 'add sounds/carrot', 'say turkishThenEnglish ../mahalle/sounds/chicken'
-  ]);
-});
-
-test('a turned page stops the voice and the effects, and the next one sounds again', () => {
-  const { sound: s, log, synth } = sound();
-  const muted = [];
-  let value = synth.isMuted;
-  Object.defineProperty(synth, 'isMuted', { get: () => value, set: (on) => { value = on; muted.push(on); } });
-  s.hush();
-  assert.deepStrictEqual(log, ['stop']);
-  assert.deepStrictEqual(muted, [true, false]);
-});
-
-test('nothing sounds or starts while the sound is off or the page is hidden', () => {
-  const off = sound();
-  off.sound.isOn = false;
-  assert.strictEqual(off.speaker.mode, 'off');
-  assert.strictEqual(off.synth.isMuted, true);
-  off.log.length = 0;
-  off.sound.wake();
-  assert.deepStrictEqual(off.log, []);
-
-  const away = sound({ hidden: true });
-  away.sound.wake();
-  assert.deepStrictEqual(away.log, []);
-  away.doc.hidden = false;
-  away.sound.apply();
-  away.sound.wake();
-  assert.deepStrictEqual(away.log, ['unlock', 'start']);
-});
-
-test('a browser that refuses audio leaves a silent book', () => {
-  const broken = sound({ failing: true });
-  const restore = broken.restoreSilent();
-  broken.sound.wake();
-  broken.sound.wake();
-  restore();
-  assert.deepStrictEqual(broken.log, ['unlock', 'unlock', 'silent start']);
-});
-
-test('through the real speaker, a name, what follows it and the next tap play in order', (t) => {
+/** P.Sound on an audio element that writes down what it plays; `end` finishes the clip that plays now. */
+function sound(t, { hidden = false, data, refused } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const played = [];
+  const played = [], doc = { hidden };
   let element;
   globalThis.Audio = class {
     constructor() { element = this; this.paused = true; this.src = ''; }
     addEventListener(type, listener) { this[type] = listener; }
-    play() { this.paused = false; played.push(this.src); return Promise.resolve(); }
+    play() { this.paused = false; played.push(this.src); return this.src === refused ? Promise.reject(new Error('refused')) : Promise.resolve(); }
     pause() { this.paused = true; }
   };
-  const end = () => { element.paused = true; element.ended(); t.mock.timers.tick(200); };
-  try {
-    const s = P.Sound({ hidden: false }, P.Memory({ localStorage: storage() }));
-    s.say('carrot');
-    s.then('n1');
-    end(); end(); end();
-    s.say('sun');
-    end(); end();
-    assert.deepStrictEqual(played, ['sounds/tr/carrot.m4a', 'sounds/en/carrot.m4a', 'sounds/tr/n1.m4a', 'sounds/en/n1.m4a',
-      '../mahalle/sounds/tr/sun.m4a', '../mahalle/sounds/en/sun.m4a']);
-  } finally {
-    delete globalThis.Audio;
-  }
+  t.after(() => { delete globalThis.Audio; P.language = 'en'; });
+  const stop = (type) => () => { element.paused = true; element[type](); t.mock.timers.tick(200); };
+  return { sound: P.Sound(doc, memory(data)), played, doc, end: stop('ended'), fail: stop('error') };
+}
+
+test('settings are kept under pamuk keys, and in memory where storage is denied', () => {
+  const data = {};
+  assert.strictEqual(memory(data).get('page', null), null);
+  memory(data).set('page', [1, 2]);
+  assert.strictEqual(data['pamuk.page'], '[1,2]');
+  assert.deepStrictEqual(memory(data).get('page', null), [1, 2]);
+
+  const denied = P.Memory({ get localStorage() { throw new Error('denied'); } });
+  denied.set('level', 'off');
+  assert.strictEqual(denied.get('level', 'words'), 'off');
+});
+
+test('the language is the chosen one, else what the first version had, else what the browser speaks', () => {
+  assert.strictEqual(P.firstLanguage(memory({ 'pamuk.reading': '"en"', 'pamuk.language': '"turkish"' }), 'tr-TR'), 'en');
+  assert.strictEqual(P.firstLanguage(memory({ 'pamuk.language': '"turkish"' }), 'en-US'), 'tr');
+  assert.strictEqual(P.firstLanguage(memory({ 'pamuk.language': '"turkishThenEnglish"' }), 'tr-TR'), 'tr');
+  assert.strictEqual(P.firstLanguage(memory(), 'de-DE'), 'en');
+});
+
+test('silence chosen in the first version stays', (t) => {
+  assert.strictEqual(sound(t, { data: { 'pamuk.sound': '"off"' } }).sound.level, 'off');
+  assert.strictEqual(P.Sound({}, memory({ 'pamuk.language': '"off"' })).level, 'sounds');
+  assert.strictEqual(P.Sound({}, memory()).level, 'words');
+});
+
+test('the real sound comes first, then the name, in one language; a new tap drops the rest', (t) => {
+  const { sound: s, played, end } = sound(t);
+  s.say('cow', 'cow');
+  end();
+  s.say(null, 'carrot');
+  P.language = 'tr';
+  s.say('dog', 'dog');
+  s.say(null, 'hen');
+  end();
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a', '../mahalle/sounds/en/cow.m4a', 'sounds/en/carrot.m4a?v=2', 'sounds/real/dog.m4a', '../mahalle/sounds/tr/chicken.m4a']);
+});
+
+test('a recording that cannot be played does not keep the name back', async (t) => {
+  const { sound: s, played } = sound(t, { refused: 'sounds/real/cow.m4a' });
+  s.say('cow', 'cow');
+  await new Promise((done) => setImmediate(done));
+  t.mock.timers.tick(200);
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a', '../mahalle/sounds/en/cow.m4a']);
+});
+
+test('nor does one that breaks off', (t) => {
+  const { sound: s, played, fail } = sound(t);
+  s.say('cow', 'cow');
+  fail();
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a', '../mahalle/sounds/en/cow.m4a']);
+});
+
+test('the sound button leaves out the names, then everything', (t) => {
+  const { sound: s, played, end } = sound(t);
+  s.next();
+  s.say('cow', 'cow');
+  end();
+  s.say(null, 'carrot');
+  s.next();
+  s.say('dog', 'dog');
+  s.wake();
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a']);
+  s.next();
+  assert.strictEqual(s.level, 'words');
+});
+
+test('nothing plays on a hidden page, and a turned page is quiet', (t) => {
+  const { sound: s, played, doc, end } = sound(t, { hidden: true });
+  s.say('cow', 'cow');
+  s.wake();
+  assert.deepStrictEqual(played, []);
+  doc.hidden = false;
+  s.say('cow', 'cow');
+  s.hush();
+  end();
+  assert.deepStrictEqual(played, ['sounds/real/cow.m4a']);
 });
