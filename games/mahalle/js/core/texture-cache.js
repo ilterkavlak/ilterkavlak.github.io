@@ -13,7 +13,7 @@
   }
 
   var TextureCache = {
-    /** Pixels per point (3 in the Mac app; 2 keeps GPU memory reasonable on an iPad). */
+    /** Pixels per point (3 in the Mac app; 2 keeps GPU memory reasonable on an iPad; `Main` lowers it on a phone). */
     scale: 2,
     /** Largest texture side in pixels; bigger drawings are drawn at a lower scale. */
     maxSide: 4096,
@@ -46,7 +46,8 @@
       var height = Math.max(1, Math.ceil(size.height * scale));
       var canvas = makeCanvas(width, height);
       var ctx = canvas.getContext('2d');
-      ctx.setTransform(scale, 0, 0, -scale, 0, height);
+      // The drawing starts at the canvas's top row, where the renderer samples it; rounding leaves its spare at the bottom.
+      ctx.setTransform(scale, 0, 0, -scale, 0, size.height * scale);
       draw(new M.Painter(ctx, size));
       return new M.Texture(key, size, canvas, scale);
     },

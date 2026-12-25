@@ -18,11 +18,22 @@
         addGradients(camera), addStars(scene, camera), addSun(scene, camera),
         addMoon(scene, camera), addRainAndRainbow(scene, camera)
       ];
-      scene.onTick(function (dt) {
+      function update(dt) {
         for (var i = 0; i < updates.length; i++) updates[i](scene, scene.size, dt);
-      });
+      }
+      scene.onTick(update);
+      /** Fits the sky to a new view size at once, not only at the next step. */
+      scene.fitSky = function () { update(0); };
     }
   };
+
+  /** Registers something in the sky. It follows the camera, so it can be behind the hills or the sea: no taps there. */
+  function register(scene, thing) {
+    thing.accepts = function (point) { return point.y >= M.WorldLayout.skyline(point.x); };
+    // The rainbow's feet are always behind the hills while its arc shows.
+    if (thing.kind !== 'rainbow') thing.isCovered = function () { return !thing.accepts(thing.worldPosition); };
+    scene.register(thing);
+  }
 
   function addGradients(camera) {
     var P = M.Palette;
@@ -57,7 +68,7 @@
       stars.addChild(star);
       placed.push({ star: star, spot: spot });
       // A tapped star twinkles with a chime (the Mac app's fireworks are not for toddlers).
-      scene.register(new M.Thing('star', star, function () {
+      register(scene, new M.Thing('star', star, function () {
         return M.A.sequence([scene.sound('chime'), M.A.scaleTo(2, 0.2), M.A.scaleTo(1, 0.4)]);
       }, { hitPadding: 12 }));
     }
@@ -79,13 +90,13 @@
     }, { anchor: pt(0.5, 0.5) });
     sun.zPosition = M.WorldLayout.Layer.skyObjects;
     camera.addChild(sun);
-    scene.register(new M.Thing('sun', sun, function () {
+    register(scene, new M.Thing('sun', sun, function () {
       scene.town.clock.hurry(M.WorldClock.nightStart + 0.02);
       return M.A.sequence([
         scene.sound('lullaby'), M.A.scaleTo(1.2, 0.3),
         M.A.scaleTo(1, 0.3), M.A.wait(2)
       ]);
-    }));
+    }, { hitPadding: 0 }));
     return function (scene, viewport) {
       place(sun, scene.town.clock.time, viewport);
     };
@@ -104,13 +115,13 @@
     moon.zPosition = M.WorldLayout.Layer.skyObjects + 2;
     M.NightShade.markLight(moon);
     camera.addChild(moon);
-    scene.register(new M.Thing('moon', moon, function () {
+    register(scene, new M.Thing('moon', moon, function () {
       scene.town.clock.hurry(M.WorldClock.dayStart + 0.02);
       return M.A.sequence([
         scene.sound('sunrise'), M.A.rotateBy(0.3, 0.2),
         M.A.rotateBy(-0.3, 0.2), M.A.wait(2)
       ]);
-    }));
+    }, { hitPadding: 0 }));
     return function (scene, viewport) {
       place(moon, (scene.town.clock.time + 0.5) % 1, viewport);
     };
@@ -127,7 +138,7 @@
     rainbow.zPosition = M.WorldLayout.Layer.skyObjects - 1;
     rainbow.alpha = 0;
     camera.addChild(rainbow);
-    scene.register(new M.Thing('rainbow', rainbow, function () {
+    register(scene, new M.Thing('rainbow', rainbow, function () {
       return M.A.sequence([scene.sound('magic'), M.A.wait(1)]);
     }));
     var rain = new Rain();
@@ -140,7 +151,7 @@
       rain.step(dt);
       rainbow.position = pt(viewport.width * 0.15, -viewport.height * 0.05);
       var target = scene.town.weather.hasRainbow ? 0.85 : 0;
-      rainbow.alpha += (target - rainbow.alpha) * 0.03;
+      if (dt > 0) rainbow.alpha += (target - rainbow.alpha) * 0.03;
     };
   }
 

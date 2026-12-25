@@ -8,7 +8,8 @@
 
   /**
    * `doc` is the page's document. `options.toggleFullScreen()` is the full screen button; `options.isLocked()` hides
-   * the buttons only a parent should reach while the toddler lock is on.
+   * the buttons only a parent should reach while the toddler lock is on; `options.canFullScreen()` false hides full
+   * screen and the lock that needs it.
    */
   function Controls(doc, settings, options) {
     this.doc = doc;
@@ -103,7 +104,11 @@
       language.setAttribute('aria-label', 'Spoken names: ' + (label === '—' ? 'off' : label));
     }
     var fullScreen = this.button('fullscreen'), panel = this.button('panel');
-    if (fullScreen) fullScreen.hidden = locked;
+    var canFullScreen = !this.options.canFullScreen || this.options.canFullScreen();
+    if (fullScreen) fullScreen.hidden = locked || !canFullScreen;
+    Array.prototype.forEach.call(this.doc.querySelectorAll('[data-needs-fullscreen]'), function (part) {
+      part.hidden = !canFullScreen;
+    });
     if (panel) panel.hidden = locked;
     if (locked) this.closePanel();
     Array.prototype.forEach.call(this.doc.querySelectorAll('[data-setting]'), function (input) {

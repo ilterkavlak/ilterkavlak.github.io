@@ -16,6 +16,11 @@
      * three simulation steps, inside TownScene.update's four, so town time keeps pace.
      */
     idleFrameInterval: 1 / 20,
+    /** A screen whose short side is under this many CSS pixels is a phone's: smaller drawings, for its memory. */
+    phoneSide: 600,
+    phoneTextureScale: 1.25,
+    /** Milliseconds without the drawing context before the page says so and offers to start over. */
+    lostPatience: 4000,
 
     /** `wake()` leaves `saidGoodnight` set, so the next game counts as playing again through `isAsleep`. */
     frameIntervalFor: function (started, session) {
@@ -33,23 +38,33 @@
       try { storage = win.localStorage; } catch (e) {}
       var settings = new M.Settings(storage);
 
-      var renderer;
-      try {
-        renderer = new M.Renderer(canvas);
-      } catch (error) {
-        doc.getElementById('start').hidden = true;
-        doc.getElementById('no-webgl').hidden = false;
-        return null;
+      if (win.screen && Math.min(win.screen.width, win.screen.height) < Main.phoneSide) {
+        M.TextureCache.scale = Main.phoneTextureScale;
       }
-      var size = sizeOf(canvas, win);
-      renderer.resize(size.width, size.height, win.devicePixelRatio);
-
       var synth = M.Synth.live();
       var speaker = new M.Speaker({ base: 'sounds/' });
-      var scene = new M.TownScene(size, { synth: synth, speaker: speaker }, { seed: Main.seed, time: Main.startTime });
+      var renderer, scene;
+      function showCannotDraw() {
+        doc.getElementById('start').hidden = true;
+        doc.getElementById('no-webgl').hidden = false;
+        // Without frames the goodnight cannot end by itself, and a parent needs its hold to get out.
+        if (session) session.finish();
+      }
+      var lostTimer = null, session = null;
+      // No WebGL, or no memory left for the drawings.
+      try {
+        renderer = new M.Renderer(canvas);
+        scene = new M.TownScene(sizeOf(canvas, win), { synth: synth, speaker: speaker }, { seed: Main.seed, time: Main.startTime });
+      } catch (error) {
+        console.error(error);
+        showCannotDraw();
+        return null;
+      }
       scene.town.clock.dayLength = settings.dayMinutes * 60;
       var music = new M.Music(synth);
       var started = false;
+      /** False while the browser has taken the drawing context away (memory, another app). */
+      var canDraw = true;
       var controls = null;
       var again = doc.getElementById('again');
       var frames = null;
@@ -58,6 +73,7 @@
       function revealPlayAgain() {
         again.querySelector('[data-again-hint]').hidden = true;
         again.querySelector('[data-again-actions]').hidden = false;
+        again.classList.add('is-revealed');
         again.querySelector('[data-again]').focus();
       }
 
@@ -65,9 +81,10 @@
       function resetPlayAgain() {
         again.querySelector('[data-again-hint]').hidden = false;
         again.querySelector('[data-again-actions]').hidden = true;
+        again.classList.remove('is-revealed');
       }
 
-      var session = new M.Session(scene, settings, {
+      session = new M.Session(scene, settings, {
         speaker: speaker,
         onSleep: function () {
           body.classList.add('is-asleep');
@@ -84,7 +101,7 @@
           body.classList.remove('is-asleep', 'is-bye', 'is-over');
           resetPlayAgain();
           applySettings();
-          if (isVisible()) frames.run();
+          runFrames();
         }
       });
       var lock = new M.Lock(settings, { doc: doc, win: win }, {
@@ -99,17 +116,32 @@
       });
       controls = new M.Controls(doc, settings, {
         toggleFullScreen: function () { lock.toggleFullScreen(); },
-        isLocked: function () { return lock.isLocked; }
+        isLocked: function () { return lock.isLocked; },
+        canFullScreen: function () { return lock.canFullScreen; }
       });
       var input = new M.Input(canvas, scene, {
         win: win,
         doc: doc,
-        isEnabled: function () { return started; },
+        isEnabled: function () { return started && canDraw; },
         claims: function (pointerId) { return lock.claims(pointerId); }
       });
 
       function isVisible() {
         return !doc.hidden;
+      }
+
+      function isPlaying() {
+        return started && canDraw && !session.isOver;
+      }
+
+      /** A turned phone may never report the release of a finger that was down. */
+      function releaseFingers() {
+        input.releaseAll();
+        lock.releaseAll();
+      }
+
+      function runFrames() {
+        if (isVisible() && canDraw && !session.isOver) frames.run();
       }
 
       /** The pressed card button is gone; Space must honk the bus, not press something hidden. */
@@ -119,8 +151,8 @@
 
       function applySettings() {
         speaker.mode = settings.soundOn ? settings.language : 'off';
-        var playing = started && !session.isOver;
-        synth.isMuted = !settings.soundOn || session.isOver;
+        var playing = isPlaying();
+        synth.isMuted = !settings.soundOn || session.isOver || !canDraw;
         // A running audio context keeps iOS's audio awake even when silent. start() resumes only from a tap or
         // after one, which every caller here is.
         if (playing && settings.soundOn && isVisible()) synth.start(); else synth.suspend();
@@ -132,7 +164,8 @@
       settings.onChange(applySettings);
       applySettings();
 
-      doc.querySelector('[data-start]').addEventListener('click', function () {
+      var play = doc.querySelector('[data-start]');
+      play.addEventListener('click', function () {
         started = true;
         body.classList.add('is-started');
         speaker.unlock();
@@ -141,6 +174,11 @@
         releaseFocus();
       });
       again.querySelector('[data-again]').addEventListener('click', function () {
+        // Nothing to go back to without the drawing context: start afresh.
+        if (!canDraw) {
+          win.location.reload();
+          return;
+        }
         session.wake();
         if (settings.kioskLock) lock.enterFullScreen();
         releaseFocus();
@@ -149,6 +187,7 @@
       keepMusicAhead(win, music, scene, session, function () { return started && isVisible(); });
 
       frames = frameLoop(win, function () { return Main.frameIntervalFor(started, session); }, function (now, elapsed) {
+        fitToCanvas(win, canvas, renderer, scene);
         scene.update(now);
         scene.updateActions(Math.min(0.25, elapsed));
         // The parent's session counts real visible time, even through slow frames.
@@ -156,10 +195,10 @@
         renderer.render(scene);
       });
       // iOS suspends audio after an interruption; start() resumes it, and only from a gesture.
-      canvas.addEventListener('pointerdown', function () { if (started && settings.soundOn) synth.start(); });
+      canvas.addEventListener('pointerdown', function () { if (isPlaying() && settings.soundOn) synth.start(); });
       doc.addEventListener('visibilitychange', function () {
         if (isVisible()) {
-          if (!session.isOver) frames.run();
+          runFrames();
         } else {
           frames.pause();
           speaker.stop();
@@ -167,8 +206,42 @@
         applySettings();
       });
 
-      followSize(win, canvas, renderer, scene);
-      if (isVisible()) frames.run();
+      win.addEventListener('orientationchange', releaseFingers);
+      if (win.ResizeObserver) {
+        var wasWide = null;
+        new win.ResizeObserver(function () {
+          var size = sizeOf(canvas, win), isWide = size.width > size.height;
+          if (isWide !== wasWide) releaseFingers();
+          wasWide = isWide;
+        }).observe(canvas);
+      }
+      canvas.addEventListener('webglcontextlost', function (e) {
+        e.preventDefault();
+        canDraw = false;
+        play.disabled = true;
+        frames.pause();
+        releaseFingers();
+        speaker.stop();
+        applySettings();
+        lostTimer = win.setTimeout(showCannotDraw, Main.lostPatience);
+      });
+      canvas.addEventListener('webglcontextrestored', function () {
+        win.clearTimeout(lostTimer);
+        try {
+          renderer.restore();
+        } catch (error) {
+          console.error(error);
+          showCannotDraw();
+          return;
+        }
+        canDraw = true;
+        play.disabled = false;
+        doc.getElementById('start').hidden = false;
+        doc.getElementById('no-webgl').hidden = true;
+        applySettings();
+        runFrames();
+      });
+      runFrames();
       M.app = {
         scene: scene, settings: settings, synth: synth, speaker: speaker, music: music, renderer: renderer,
         session: session, lock: lock, controls: controls, input: input
@@ -215,17 +288,14 @@
     };
   }
 
-  /** Keeps the drawing buffer and the scene the size of the canvas. */
-  function followSize(win, canvas, renderer, scene) {
-    function resize() {
-      var next = sizeOf(canvas, win);
-      renderer.resize(next.width, next.height, win.devicePixelRatio);
-      if (next.width === scene.size.width && next.height === scene.size.height) return;
-      scene.size = next;
-      scene.didChangeSize(next);
-    }
-    win.addEventListener('resize', resize);
-    win.addEventListener('orientationchange', resize);
+  /**
+   * Gives the drawing buffer and the scene the canvas's size. Checked before each drawn frame, not on `resize`:
+   * iOS may still report the old size there, and a buffer resized between frames shows blank.
+   */
+  function fitToCanvas(win, canvas, renderer, scene) {
+    var next = sizeOf(canvas, win);
+    renderer.resize(next.width, next.height, win.devicePixelRatio);
+    if (next.width !== scene.size.width || next.height !== scene.size.height) scene.didChangeSize(next);
   }
 
   /** The canvas's size in CSS pixels (it fills the window). */
@@ -235,6 +305,7 @@
   }
 
   Main.frameLoop = frameLoop;
+  Main.fitToCanvas = fitToCanvas;
   M.Main = Main;
 
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {

@@ -108,6 +108,15 @@ the hose and `WaterJet`, car care, the home (`Scene/Home`, `HomeLayout`, `HomeWa
 icons, confetti and fireworks, the sparkle on every tap. Remove fields and branches that only serve them
 (the notes in each task list them); keep everything the town does by itself and every tap.
 
+## What differs from the Mac app for phones
+
+- `CameraRig.maxBaseScale`: a view lower than 600 points shows part of the world's height instead of a tiny town,
+  and `CameraRig.target` brings the view back when the phone is turned back.
+- The sun, moon, stars and rainbow only take taps above `WorldLayout.skyline`.
+- `TextureCache.scale` is 1.25 on phones, and the terrain's 1.5 is capped by it.
+- The scene takes the canvas's size before each drawn frame, and the renderer uploads its drawings again after a
+  lost WebGL context.
+
 ## Tests
 
 `node --test games/mahalle/test/*.test.js` (Node's own runner, no packages). `test/load.js` loads the

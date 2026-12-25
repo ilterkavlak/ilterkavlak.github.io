@@ -231,6 +231,52 @@ test('a resize refits the camera', () => {
   assert.strictEqual(scene.rig.visibleRect.height, WorldLayout.size.height);
 });
 
+test('a phone held sideways shows part of the height, larger, and pans up and down', () => {
+  const rig = new CameraRig(M.size(844, 390), M.pt(2000, 600));
+  assert.strictEqual(rig.visibleRect.height, 780);
+  rig.pan({ dx: 0, dy: -10000 });
+  assert.strictEqual(rig.visibleRect.minY, 0);
+});
+
+test('turning the phone and back returns to the same place', () => {
+  const scene = town();
+  scene.didChangeSize(M.size(390, 844));
+  scene.look(M.pt(300, 600));
+  scene.didChangeSize(M.size(844, 390));
+  assert.ok(scene.rig.center.x > 800);
+  scene.didChangeSize(M.size(390, 844));
+  assert.deepStrictEqual(scene.rig.center, M.pt(300, 600));
+});
+
+test('the sky fits a new view size at once', () => {
+  const scene = town();
+  scene.didChangeSize(M.size(844, 390));
+  const layers = scene.cameraNode.children.filter((c) => c.texture && /^sky-/.test(c.texture.key));
+  assert.strictEqual(layers.length, 3);
+  assert.ok(layers.every((layer) => layer.size.width === 844 && layer.size.height === 390));
+});
+
+test('the sun and the rainbow take a tap where they show, not where the hills hide them', () => {
+  const scene = town({ time: 0.36 });
+  scene.didChangeSize(M.size(844, 390));
+  const sun = scene.things.find((t) => t.kind === 'sun');
+  scene.look(M.pt(1900, 0));
+  const behind = scene.worldPoint(M.pt(220, 40));
+  assert.ok(sun.hitFrame(scene).contains(behind), 'the sun is there, behind the far hills');
+  assert.notStrictEqual(scene.thingAt(behind), sun);
+  assert.strictEqual(sun.isPickable, false);
+  scene.look(M.pt(1900, 1200));
+  assert.strictEqual(scene.thingAt(sun.worldPosition), sun);
+
+  scene.didChangeSize(M.size(390, 844));
+  const rainbow = scene.things.find((t) => t.kind === 'rainbow');
+  rainbow.node.alpha = 0.85;
+  assert.strictEqual(scene.thingAt(scene.worldPoint(M.pt(254, 68))), rainbow);
+  assert.strictEqual(rainbow.isPickable, true);
+  scene.look(M.pt(0, 0));
+  assert.strictEqual(scene.things.find((t) => t.kind === 'sea').isPickable, true);
+});
+
 // Keys (toddler mode)
 
 test('arrow keys pan the view', () => {

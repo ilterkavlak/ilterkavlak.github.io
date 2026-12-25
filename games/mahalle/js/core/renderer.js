@@ -37,37 +37,10 @@
     this.gl = gl;
     this.pixelRatio = 1;
     this.visibleCount = 0;
-    this.program = link(gl, VERT, FRAG);
-    gl.useProgram(this.program);
-    this.loc = {
-      pos: gl.getAttribLocation(this.program, 'a_pos'), uv: gl.getAttribLocation(this.program, 'a_uv'),
-      color: gl.getAttribLocation(this.program, 'a_color'), mode: gl.getAttribLocation(this.program, 'a_mode'),
-      tex: gl.getUniformLocation(this.program, 'u_tex'), tint: gl.getUniformLocation(this.program, 'u_tint')
-    };
-    this.data = new Float32Array(MAX_QUADS * 4 * FLOATS);
-    this.vbo = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
-    var indices = new Uint16Array(MAX_QUADS * 6);
-    for (var i = 0; i < MAX_QUADS; i++) {
-      indices.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
-    }
-    this.ibo = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-    var stride = FLOATS * 4;
-    gl.enableVertexAttribArray(this.loc.pos); gl.vertexAttribPointer(this.loc.pos, 2, gl.FLOAT, false, stride, 0);
-    gl.enableVertexAttribArray(this.loc.uv); gl.vertexAttribPointer(this.loc.uv, 2, gl.FLOAT, false, stride, 8);
-    gl.enableVertexAttribArray(this.loc.color); gl.vertexAttribPointer(this.loc.color, 4, gl.FLOAT, false, stride, 16);
-    gl.enableVertexAttribArray(this.loc.mode); gl.vertexAttribPointer(this.loc.mode, 2, gl.FLOAT, false, stride, 32);
-    gl.uniform1i(this.loc.tex, 0);
-    gl.enable(gl.BLEND);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    this.white = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, this.white);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-    setFilter(gl, false);
+    /** Counts the lost contexts: a texture uploaded before the last one is gone. */
+    this.generation = 0;
     this.list = [];
+    this.setUp();
   }
 
   function link(gl, vs, fs) {
@@ -94,6 +67,47 @@
   }
 
   Renderer.prototype = {
+    /** The shader, buffers and state; run again when the browser gives back a lost context. */
+    setUp: function () {
+      var gl = this.gl;
+      this.program = link(gl, VERT, FRAG);
+      gl.useProgram(this.program);
+      this.loc = {
+        pos: gl.getAttribLocation(this.program, 'a_pos'), uv: gl.getAttribLocation(this.program, 'a_uv'),
+        color: gl.getAttribLocation(this.program, 'a_color'), mode: gl.getAttribLocation(this.program, 'a_mode'),
+        tex: gl.getUniformLocation(this.program, 'u_tex'), tint: gl.getUniformLocation(this.program, 'u_tint')
+      };
+      this.data = new Float32Array(MAX_QUADS * 4 * FLOATS);
+      this.vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
+      var indices = new Uint16Array(MAX_QUADS * 6);
+      for (var i = 0; i < MAX_QUADS; i++) {
+        indices.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+      }
+      this.ibo = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ibo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+      var stride = FLOATS * 4;
+      gl.enableVertexAttribArray(this.loc.pos); gl.vertexAttribPointer(this.loc.pos, 2, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(this.loc.uv); gl.vertexAttribPointer(this.loc.uv, 2, gl.FLOAT, false, stride, 8);
+      gl.enableVertexAttribArray(this.loc.color); gl.vertexAttribPointer(this.loc.color, 4, gl.FLOAT, false, stride, 16);
+      gl.enableVertexAttribArray(this.loc.mode); gl.vertexAttribPointer(this.loc.mode, 2, gl.FLOAT, false, stride, 32);
+      gl.uniform1i(this.loc.tex, 0);
+      gl.enable(gl.BLEND);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      this.white = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this.white);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+      setFilter(gl, false);
+    },
+
+    /** After `webglcontextrestored`: everything on the GPU is gone, the drawings are kept. */
+    restore: function () {
+      this.generation += 1;
+      this.setUp();
+    },
+
     /**
      * Sizes the drawing buffer to the canvas's CSS size × device pixel ratio, capped at 1.5: on a 2× iPad that
      * fills 44% fewer pixels a frame, and the 2× textures still scale down cleanly.
@@ -115,6 +129,7 @@
       if (mip) gl.generateMipmap(gl.TEXTURE_2D);
       setFilter(gl, mip);
       texture.glTexture = t;
+      texture.generation = this.generation;
       texture.uMax = texture.size.width * texture.scale / texture.canvas.width;
       texture.vMax = texture.size.height * texture.scale / texture.canvas.height;
     },
@@ -154,7 +169,7 @@
       }
       for (var k = 0; k < list.length; k++) {
         var d = list[k], s = d.sprite, tex = s.texture;
-        if (tex && !tex.glTexture) {
+        if (tex && (!tex.glTexture || tex.generation !== this.generation)) {
           if (!tex.canvas) continue;
           flush();
           self.upload(tex);

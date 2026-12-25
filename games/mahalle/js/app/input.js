@@ -15,10 +15,7 @@
     this.canvas = canvas;
     this.scene = scene;
     this.options = options || {};
-    this.pointers = {};
-    this.count = 0;
-    this.pinch = null;
-    this.gestureScale = null;
+    this.releaseAll();
     var self = this, win = this.options.win, doc = this.options.doc;
 
     canvas.addEventListener('pointerdown', function (e) { self.pointerDown(e); });
@@ -88,10 +85,12 @@
     this.scene.tap(this.scene.worldPoint(this.viewPoint(e)));
   };
 
+  /** Forgets every finger: after a rotation their releases may never come, and the next tap would count as a pinch. */
   Input.prototype.releaseAll = function () {
     this.pointers = {};
     this.count = 0;
     this.pinch = null;
+    this.gestureScale = null;
   };
 
   /** The first two fingers: where they are between them, and how far apart. */

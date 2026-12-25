@@ -40,7 +40,7 @@
             p.context.translateBy(-tile.minX, -tile.minY);
             draw(new M.Painter(p.ctx, M.size(tile.maxX, tile.maxY)));
           };
-        })(tile), { scale: 1.5 });
+        })(tile), { scale: Math.min(1.5, M.TextureCache.scale) });
         var sprite = new M.Sprite(texture, tile.size);
         sprite.anchorPoint = pt(0, 0);
         sprite.position = tile.origin;
@@ -63,9 +63,7 @@
     far.move(pt(coastX, 388));
     var x = coastX;
     while (x <= 5700) {
-      var headland = 70 * Math.exp(-Math.pow((x - 1480) / 170, 2));
-      var ridge = 760 + 50 * Math.sin(x / 260) + 30 * Math.sin(x / 97) + headland;
-      far.addLine(pt(x, Math.min(ridge, 388 + (x - coastX) * 2.5)));
+      far.addLine(pt(x, W.farRidge(x)));
       x += 20;
     }
     far.addLine(pt(5700, 470));

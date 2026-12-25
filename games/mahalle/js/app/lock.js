@@ -32,7 +32,7 @@
     this.win.addEventListener('pointermove', function (e) { self.pointerMoved(e); }, true);
     this.win.addEventListener('pointerup', function (e) { self.pointerUp(e); }, true);
     this.win.addEventListener('pointercancel', function (e) { self.pointerUp(e); }, true);
-    this.win.addEventListener('blur', function () { self.cancelHold(); });
+    this.win.addEventListener('blur', function () { self.releaseAll(); });
     this.win.addEventListener('beforeunload', function (e) {
       if (!self.isLocked) return;
       e.preventDefault();
@@ -58,9 +58,20 @@
       return this.isLocked || !!(this.options.isAsleep && this.options.isAsleep());
     },
 
+    /** An iPhone's browser has no full screen for pages, and a frame may not be allowed it: then no lock either. */
+    get canFullScreen() {
+      return !!this.fullScreenRequest;
+    },
+
+    get fullScreenRequest() {
+      var doc = this.doc, el = doc.documentElement;
+      var enabled = doc.fullscreenEnabled != null ? doc.fullscreenEnabled : doc.webkitFullscreenEnabled;
+      return enabled === false ? null : el.requestFullscreen || el.webkitRequestFullscreen;
+    },
+
     enterFullScreen: function () {
       var el = this.doc.documentElement;
-      var request = el.requestFullscreen || el.webkitRequestFullscreen;
+      var request = this.fullScreenRequest;
       if (!request) return;
       try {
         var p = request.call(el);
@@ -171,6 +182,12 @@
       this.holdStarted = null;
       this.holdSource = null;
       if (wasHolding) this.report(null);
+    },
+
+    /** Forgets the corner's finger as well: its release may never come after a rotation. */
+    releaseAll: function () {
+      this.cancelHold();
+      this.claimed = {};
     },
 
     report: function (progress) {

@@ -216,6 +216,7 @@
     this.canvas = canvas || null;
     this.scale = scale || 1;
     this.glTexture = null;
+    this.generation = 0;
   }
 
   M.Node = Node;

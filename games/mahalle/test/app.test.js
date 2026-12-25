@@ -248,3 +248,74 @@ test('the frame rate is low on the start card and after the goodnight, and back 
   session.wake();
   assert.strictEqual(M.Main.frameIntervalFor(true, session), M.Main.frameInterval);
 });
+
+test('a drawn frame follows the canvas\'s size and pixel ratio, without an event', () => {
+  const box = { width: 390, height: 844 };
+  const canvas = { getBoundingClientRect: () => box };
+  const buffers = [], sizes = [];
+  const scene = { size: M.size(390, 844), didChangeSize(size) { this.size = size; sizes.push(size); } };
+  const renderer = { resize: (...args) => buffers.push(args) };
+  M.Main.fitToCanvas({ devicePixelRatio: 3 }, canvas, renderer, scene);
+  assert.deepStrictEqual(sizes, []);
+  Object.assign(box, { width: 844, height: 390 });
+  M.Main.fitToCanvas({ devicePixelRatio: 2 }, canvas, renderer, scene);
+  assert.deepStrictEqual(sizes, [M.size(844, 390)]);
+  assert.deepStrictEqual(buffers, [[390, 844, 3], [844, 390, 2]]);
+});
+
+test('a tap after a rotation taps, though the finger before it was never released', () => {
+  const canvas = Object.assign(new EventTarget(), { getBoundingClientRect: () => ({ left: 0, top: 0 }) });
+  const taps = [];
+  const input = new M.Input(canvas, { pan() {}, zoom() {}, worldPoint: (p) => p, tap: (p) => taps.push(p) });
+  const event = (id) => ({ pointerId: id, pointerType: 'touch', clientX: 50, clientY: 60, preventDefault() {} });
+  input.pointerDown(event(1));
+  input.releaseAll();
+  input.pointerDown(event(2));
+  input.pointerUp(event(2), true);
+  assert.deepStrictEqual(taps, [M.pt(50, 60)]);
+});
+
+test('a rotation ends a hold in the corner and forgets its finger', () => {
+  const win = Object.assign(new EventTarget(), {
+    performance: { now: () => 0 }, setInterval: () => 1, clearInterval() {}, setTimeout() {}, navigator: {}
+  });
+  const progress = [];
+  const lock = new M.Lock(new M.Settings(null), { doc: new EventTarget(), win },
+    { isAsleep: () => true, onProgress: (p) => progress.push(p) });
+  lock.doc.documentElement = {};
+  lock.pointerDown({ pointerId: 4, pointerType: 'touch', clientX: 10, clientY: 10 });
+  assert.ok(lock.claims(4));
+  lock.releaseAll();
+  assert.deepStrictEqual(progress, [0, null]);
+  assert.ok(!lock.claims(4));
+  assert.strictEqual(lock.canFullScreen, false);
+});
+
+/** Enough of WebGL for the renderer: every call works and returns a new object. */
+function fakeCanvas() {
+  const calls = {};
+  const gl = new Proxy({}, {
+    get: (target, name) => /^[A-Z_0-9]+$/.test(name) ? name : (...args) => {
+      calls[name] = (calls[name] || 0) + 1;
+      return name === 'getAttribLocation' ? 0 : { name, args };
+    }
+  });
+  return { calls, width: 0, height: 0, getContext: () => gl };
+}
+
+test('after a lost context every drawing is uploaded again', () => {
+  const file = path.join(__dirname, '..', 'js', 'core', 'renderer.js');
+  vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+  const canvas = fakeCanvas();
+  const renderer = new M.Renderer(canvas);
+  const scene = new M.Scene(M.size(100, 100));
+  scene.addChild(new M.Sprite(new M.Texture('a', M.size(50, 50), { width: 100, height: 100 }, 2), M.size(50, 50)));
+  scene.children[0].position = M.pt(50, 50);
+  const uploads = () => canvas.calls.texImage2D;
+  renderer.render(scene);
+  renderer.render(scene);
+  assert.strictEqual(uploads(), 2, 'the white texture and the drawing');
+  renderer.restore();
+  renderer.render(scene);
+  assert.strictEqual(uploads(), 4);
+});

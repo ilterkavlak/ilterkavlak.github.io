@@ -18,6 +18,8 @@
     this.hitPadding = o.hitPadding != null ? o.hitPadding : 14;
     /** Narrows the tap area to the world points it accepts, for shapes a rectangle fits badly (the sea). */
     this.accepts = null;
+    /** Tells whether something in front hides it (the sun behind the hills); null when nothing can. */
+    this.isCovered = null;
     this.action = action;
     /**
      * Where the action runs when the simulation sets `node`'s position every frame (a vehicle, a boat): an
@@ -66,6 +68,11 @@
         alpha *= each.alpha;
       }
       return alpha > 0.2 && !this.visibleFrame(scene).isNull;
+    },
+
+    /** Whether a key or a tap beside it may choose it. */
+    get isPickable() {
+      return this.isShown && !(this.isCovered && this.isCovered());
     },
 
     /** Drawing depth, including the parents' z positions. */

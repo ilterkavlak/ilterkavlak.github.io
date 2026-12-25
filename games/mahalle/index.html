@@ -54,8 +54,8 @@
     .corner button[aria-pressed="true"] .off, .corner button[aria-pressed="false"] .on { display: none; }
 
     .panel {
-      position: fixed; z-index: 6; width: min(320px, calc(100% - 24px));
-      top: calc(max(12px, env(safe-area-inset-top)) + 54px); right: max(12px, env(safe-area-inset-right));
+      position: fixed; z-index: 6; box-sizing: border-box; width: min(360px, calc(100% - 24px));
+      top: calc(max(12px, env(safe-area-inset-top)) + 54px); max-height: calc(100% - 78px); overflow-y: auto; right: max(12px, env(safe-area-inset-right));
       padding: 16px 18px; background: var(--paper); border: 3px solid var(--ink); border-radius: 20px;
       box-shadow: 0 6px 0 var(--ink); font-size: 15px; line-height: 1.5;
     }
@@ -126,6 +126,7 @@
     @keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(18deg); } 75% { transform: rotate(-12deg); } }
     /* Fades in slowly, goes at once on Play again. No panning, which would cancel a finger holding the corner. */
     #again { background: #18203D; opacity: 0; visibility: hidden; touch-action: none; }
+    #again.is-revealed { touch-action: pan-y; }
     body.is-over #again { opacity: 1; visibility: visible; transition: opacity 4s ease; }
     #again .moon { margin: 0 0 6px; font-size: 64px; line-height: 1; }
     #again .parents { margin-top: 14px; text-align: center; }
@@ -134,6 +135,8 @@
       body.is-bye .bye .wave { animation: none; }
     }
     .links { margin: 14px 0 0; font-size: 15px; }
+    /* Ways out are for a parent: after the hold that ends the lock or the night. */
+    body.is-locked #no-webgl .links, body.is-asleep #no-webgl, body:not(.is-locked) #no-webgl .hint { display: none; }
     @media (max-height: 560px) {
       .card { padding: 16px 20px; }
       .card .sub { font-size: 16px; }
@@ -169,8 +172,8 @@
         <option value="5">5 minutes</option><option value="10">10 minutes</option>
         <option value="15">15 minutes</option><option value="20">20 minutes</option>
       </select></p>
-    <p><label><input type="checkbox" data-setting="kioskLock" /> Toddler lock in full screen</label></p>
-    <p>Leave the lock: hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.</p>
+    <p data-needs-fullscreen><label><input type="checkbox" data-setting="kioskLock" /> Toddler lock in full screen</label></p>
+    <p data-needs-fullscreen>Leave the lock: hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.</p>
     <p class="row"><a href="../index.html">← All games</a> <button type="button" data-close-panel>Close</button></p>
   </div>
 
@@ -189,8 +192,8 @@
           <option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option>
         </select>
         minutes the town says goodnight and goes to sleep.</p>
-      <p class="parents"><label><input type="checkbox" data-setting="kioskLock" /> Toddler lock in full screen.</label>
-        To leave, or to wake the town, hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.
+      <p class="parents"><label data-needs-fullscreen><input type="checkbox" data-setting="kioskLock" /> Toddler lock in full screen.</label>
+        <span data-needs-fullscreen>To leave the lock, or</span> to wake the town, hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.
         A browser cannot block every way out; on an iPad, use Guided Access (Settings → Accessibility → Guided Access).</p>
       <p class="parents">Drag to look around, pinch to zoom. Keys play too: the left of the keyboard plays the left of the
         screen, the number row the sky; <kbd>Space</kbd> calls the bus, the arrows look around.</p>
@@ -216,8 +219,9 @@
   <div class="card-screen" id="no-webgl" hidden>
     <div class="card">
       <h1>Mahalle</h1>
-      <p class="sub">This browser cannot draw the town (it needs WebGL). Try an up-to-date Safari, Chrome, Edge or Firefox.</p>
-      <p class="links"><a href="../index.html">← Back to games</a></p>
+      <p class="sub">The town cannot be drawn right now. Close other tabs and start again, or try an up-to-date Safari, Chrome, Edge or Firefox (it needs WebGL).</p>
+      <p class="parents hint">For grown-ups: to get out, hold <kbd>Esc</kbd> or the top-left corner for 2 seconds.</p>
+      <p class="links"><a href="index.html">Start again</a> · <a href="../index.html">← Back to games</a></p>
     </div>
   </div>
 

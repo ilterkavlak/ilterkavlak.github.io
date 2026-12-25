@@ -425,6 +425,7 @@
       this.size = M.size(size.width, size.height);
       this.rig.resize(this.size);
       this.applyCamera();
+      this.fitSky();
     },
 
     /** pan(delta): `{dx, dy}` in view points, y up. */
@@ -471,7 +472,7 @@
       var zone = Math.floor(point.x / 400);
       var visible = this.rig.visibleRect;
       var nearby = this.things.filter(function (t) {
-        return t.isShown && Math.abs(t.worldPosition.x - point.x) < 400 && visible.contains(t.worldPosition);
+        return t.isPickable && Math.abs(t.worldPosition.x - point.x) < 400 && visible.contains(t.worldPosition);
       });
       if (!nearby.length) return;
       var index = this.nextEmptyTap[zone] || 0;
@@ -523,7 +524,7 @@
       }
       var slot = K.slot(code);
       if (!slot) return;
-      var candidates = this.things.filter(function (t) { return t.isShown; });
+      var candidates = this.things.filter(function (t) { return t.isPickable; });
       var viewport = this.rig.visibleRect;
       var index = K.pick(slot, candidates.map(function (t) { return t.worldPosition; }), viewport);
       if (index == null) {

@@ -119,7 +119,8 @@ music turns to its night style, the corner buttons go away and the narrator says
 browsers, holds the keyboard (Keyboard Lock API), so a single Esc or most shortcuts do
 nothing; the only way out is holding Esc or the top-left corner for 2 seconds. A browser
 cannot block everything: Cmd+Tab, Cmd+Q, the Windows key and the iPad home gesture still
-work, and Safari leaves full screen on a single Esc. On an iPad use Guided Access
+work, and Safari leaves full screen on a single Esc. An iPhone's browser has no full screen
+for pages, so the lock and its settings are not there. On an iPad or iPhone use Guided Access
 (Settings → Accessibility → Guided Access).
 
 Spoken names are recorded clips in `games/mahalle/sounds/tr/<key>.m4a` and

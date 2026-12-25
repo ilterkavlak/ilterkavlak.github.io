@@ -132,6 +132,17 @@
     return Math.min(W.hillTop(x), 470 + Math.max(0, x - 1440) * 1.2);
   };
 
+  /** Height of the distant hills; their left end slopes down to the quay as the bay's coast. */
+  W.farRidge = function (x) {
+    var headland = 70 * Math.exp(-Math.pow((x - 1480) / 170, 2));
+    return Math.min(760 + 50 * Math.sin(x / 260) + 30 * Math.sin(x / 97) + headland, 388 + (x - W.coastX(388)) * 2.5);
+  };
+
+  /** Above this the sky shows; below it the hills or the sea are in front. */
+  W.skyline = function (x) {
+    return Math.max(W.farRidge(x), x < W.seaRight ? W.horizon : W.landTop(x));
+  };
+
   /** The road east of the tunnel mouth: the fence for the cars parked along it. */
   W.drivableRoad = M.rect(W.roadStart, 0, W.size.width - W.roadStart, W.size.height);
 
